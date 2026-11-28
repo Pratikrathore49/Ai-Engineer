@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from fastapi import BackgroundTasks
 from app.documents.indexer import index_document
@@ -23,6 +24,7 @@ from app.documents.schemas import (
     DocumentDetail,
     DocumentListItem,
     DocumentUploadResponse,
+    DocumentDelete,
 )
 from app.documents.models import Document, DocumentChunk
 from app.documents.retriever import retrieve_chunks
@@ -36,8 +38,9 @@ router = APIRouter(
     dependencies=[Depends(verify_api_key)],
 )
 
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024   # 10 MB
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
 ALLOWED_EXTENSIONS = {"pdf", "txt", "md"}
+
 
 def _get_extension(filename: str) -> str:
     """Extract lowercase extension from filename."""
@@ -45,7 +48,9 @@ def _get_extension(filename: str) -> str:
         return ""
     return filename.rsplit(".", 1)[-1].lower()
 
+
 # ── POST /documents/upload ─────────────────────────────────────────
+
 
 @router.post("/upload", response_model=DocumentUploadResponse, status_code=201)
 async def upload_document(
@@ -69,7 +74,7 @@ async def upload_document(
         raise HTTPException(
             status_code=400,
             detail=f"File type '.{ext}' not allowed. "
-                   f"Upload a pdf, txt, or md file.",
+            f"Upload a pdf, txt, or md file.",
         )
 
     # 2. Read and validate size
@@ -83,7 +88,7 @@ async def upload_document(
         raise HTTPException(
             status_code=413,
             detail=f"File too large: {file_size / 1024 / 1024:.1f}MB. "
-                   f"Maximum allowed size is 10MB.",
+            f"Maximum allowed size is 10MB.",
         )
 
     if file_size == 0:
@@ -91,7 +96,9 @@ async def upload_document(
 
     logger.info(
         "Document upload received | filename=%s | size_bytes=%d | type=%s",
-        file.filename, file_size, ext,
+        file.filename,
+        file_size,
+        ext,
     )
 
     # 3. Extract text
@@ -100,7 +107,8 @@ async def upload_document(
 
     logger.info(
         "Text extracted | filename=%s | text_length=%d",
-        file.filename, len(extracted_text),
+        file.filename,
+        len(extracted_text),
     )
 
     # 4. Save Document row
@@ -111,7 +119,7 @@ async def upload_document(
         file_size_bytes=file_size,
         status="processing",
         created_at=datetime.now(timezone.utc),
-        content=extracted_text
+        content=extracted_text,
     )
     db.add(document)
     db.commit()
@@ -119,11 +127,12 @@ async def upload_document(
 
     logger.info(
         "Document saved | document_id=%s | filename=%s",
-        document.id, document.filename,
+        document.id,
+        document.filename,
     )
-    #Queue indexing to run After this response is sent.
-    #user gets status="processing" immediately.
-    #BAckground task runs chunking + embedding independently
+    # Queue indexing to run After this response is sent.
+    # user gets status="processing" immediately.
+    # BAckground task runs chunking + embedding independently
     background_tasks.add_task(index_document, document.id)
 
     return DocumentUploadResponse(
@@ -134,16 +143,14 @@ async def upload_document(
         status=document.status,
     )
 
+
 # ── GET /documents ─────────────────────────────────────────────────
+
 
 @router.get("", response_model=list[DocumentListItem])
 def list_documents(db: Session = Depends(get_db)):
     """Return all documents ordered by newest first."""
-    documents = (
-        db.query(Document)
-        .order_by(Document.created_at.desc())
-        .all()
-    )
+    documents = db.query(Document).order_by(Document.created_at.desc()).all()
 
     return [
         DocumentListItem(
@@ -157,7 +164,9 @@ def list_documents(db: Session = Depends(get_db)):
         for doc in documents
     ]
 
+
 # ── GET /documents/{document_id} ───────────────────────────────────
+
 
 @router.get("/{document_id}", response_model=DocumentDetail)
 def get_document(document_id: str, db: Session = Depends(get_db)):
@@ -168,9 +177,7 @@ def get_document(document_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Document not found.")
 
     chunk_count = (
-        db.query(DocumentChunk)
-        .filter(DocumentChunk.document_id == document_id)
-        .count()
+        db.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).count()
     )
 
     return DocumentDetail(
@@ -183,11 +190,48 @@ def get_document(document_id: str, db: Session = Depends(get_db)):
         chunk_count=chunk_count,
     )
 
+
+# --------- DELETE /documents/{document_id}------------------
+
+
+@router.delete("/{document_id}", status_code=200, response_model=DocumentDelete)
+def delete_document(document_id: str, db: Session = Depends(get_db)):
+    # for learning purpose we write query in both ways
+    # document = db.query(Document).filter(Document.id == document_id).first()
+    document = (
+        db.execute(
+            text("""SELECT filename FROM documents WHERE id = :document_id"""),
+            {"document_id": document_id},
+        )
+        .mappings()
+        .first()
+    )
+
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    # filename = document.filename
+    # db.delete(document)
+    filename = document["filename"]
+    db.execute(
+        text("""DELETE FROM documents WHERE id = :document_id"""),
+        {"document_id": document_id},
+    )
+    db.commit()
+    return DocumentDelete(
+        filename=filename,
+        message="Document Deleted Successfully",
+        document_id=document_id,
+    )
+
+
 @router.post("/search", response_model=SearchResponse)
 def search_documents(request: SearchRequest, db: Session = Depends(get_db)):
     logger.info(
         "Search request | query_preview='%s' | document_id=%s | top_k=%d",
-        request.query[:50], request.document_id, request.top_k,
+        request.query[:50],
+        request.document_id,
+        request.top_k,
     )
 
     results = retrieve_chunks(

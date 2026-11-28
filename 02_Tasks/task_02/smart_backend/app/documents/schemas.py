@@ -1,12 +1,12 @@
-
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel,Field
+from pydantic import BaseModel, Field
 
 
 class DocumentBase(BaseModel):
     """Shared fields returned for a document."""
+
     filename: str = Field(..., min_length=1, max_length=255)
     file_type: str = Field(..., pattern=r"^(pdf|txt|md)$")
     file_size_bytes: int = Field(..., ge=0)
@@ -15,26 +15,38 @@ class DocumentBase(BaseModel):
 
 class DocumentUploadResponse(DocumentBase):
     """Response returned after uploading a document."""
+
     document_id: UUID
     # content: str
 
 
 class DocumentListItem(DocumentBase):
     """Document summary returned by GET /documents."""
+
     document_id: UUID
     created_at: datetime
 
 
 class DocumentDetail(DocumentBase):
     """Detailed document information."""
+
     document_id: UUID
     created_at: datetime
     chunk_count: int = Field(..., ge=0)
 
+
+class DocumentDelete(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    message: str
+    document_id: UUID
+
+
 # ── Search schemas ─────────────────────────────────────────────────
+
 
 class SearchRequest(BaseModel):
     """Request body for POST /documents/search."""
+
     query: str = Field(..., min_length=1, max_length=1000)
     document_id: str | None = None
     # WHY optional document_id?
@@ -47,8 +59,10 @@ class SearchRequest(BaseModel):
     #   More than 20 chunks in one LLM prompt blows the context window.
     #   5 is the standard default — enough context, not too noisy.
 
+
 class RetrievedChunk(BaseModel):
     """One search result — a chunk with its similarity score."""
+
     chunk_id: str
     content: str
     filename: str
@@ -58,8 +72,10 @@ class RetrievedChunk(BaseModel):
     # 1.0 = identical meaning, 0.0 = completely unrelated.
     # Computed as: 1 - cosine_distance
 
+
 class SearchResponse(BaseModel):
     """Full response from POST /documents/search."""
+
     query: str
     results: list[RetrievedChunk]
     total_results: int
