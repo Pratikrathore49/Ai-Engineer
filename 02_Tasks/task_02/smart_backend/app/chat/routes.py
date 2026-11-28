@@ -8,7 +8,7 @@ from openai import OpenAIError
 
 from app.core.auth import verify_api_key
 from app.core.cache import get_cache_stats
-from app.core.conversations import get_conversation
+from app.core.conversations import get_conversation, delete_conversation
 from app.core.rate_limiter import rate_limit
 from app.chat.schemas import CacheStats, ChatRequest, ChatResponse
 from app.chat.services import generate_reply, stream_reply
@@ -21,12 +21,13 @@ router = APIRouter(dependencies=[Depends(verify_api_key)])
 
 @router.post("/chat", response_model=ChatResponse, dependencies=[Depends(rate_limit)])
 def chat(request: ChatRequest, http_request: Request):
-    client_ip       = http_request.client.host if http_request.client else "unknown"
+    client_ip = http_request.client.host if http_request.client else "unknown"
     message_preview = request.message[:50]
 
     logger.info(
         "Incoming request | method=POST | path=/chat | ip=%s | message_preview='%s'",
-        client_ip, message_preview,
+        client_ip,
+        message_preview,
     )
 
     try:
@@ -43,12 +44,13 @@ def chat(request: ChatRequest, http_request: Request):
 
 @router.post("/chat/stream")
 def chat_stream(request: ChatRequest, http_request: Request):
-    client_ip       = http_request.client.host if http_request.client else "unknown"
+    client_ip = http_request.client.host if http_request.client else "unknown"
     message_preview = request.message[:50]
 
     logger.info(
         "Incoming request | method=POST | path=/chat/stream | ip=%s | message_preview='%s'",
-        client_ip, message_preview,
+        client_ip,
+        message_preview,
     )
 
     def event_generator():
@@ -62,11 +64,17 @@ def chat_stream(request: ChatRequest, http_request: Request):
             yield f"data: [ERROR] {exc}\n\n"
 
         except OpenAIError as exc:
-            logger.error("LLM stream error | error_type=%s | detail=%s", type(exc).__name__, exc)
+            logger.error(
+                "LLM stream error | error_type=%s | detail=%s", type(exc).__name__, exc
+            )
             yield "data: [ERROR] AI service request failed\n\n"
 
         except Exception as exc:
-            logger.error("Unexpected stream error | error_type=%s | detail=%s", type(exc).__name__, exc)
+            logger.error(
+                "Unexpected stream error | error_type=%s | detail=%s",
+                type(exc).__name__,
+                exc,
+            )
             yield "data: [ERROR] streaming failed\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
@@ -80,6 +88,20 @@ def conversation_history(conversation_id: str):
         history = get_conversation(conversation_id)
         return {"conversation_id": conversation_id, "messages": history}
 
+    except KeyError:
+        logger.warning("Conversation not found | conversation_id=%s", conversation_id)
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+
+@router.delete("/converations/{conversation_id}")
+def delete_conversation_route(conversation_id: str):
+    logger.debug("Deleting Conversation | conversation_id=%s", conversation_id)
+    try:
+        delete_conversation(conversation_id)
+        return {
+            "conversation_id": conversation_id,
+            "message": "Conversation Deleted Successfully",
+        }
     except KeyError:
         logger.warning("Conversation not found | conversation_id=%s", conversation_id)
         raise HTTPException(status_code=404, detail="Conversation not found")

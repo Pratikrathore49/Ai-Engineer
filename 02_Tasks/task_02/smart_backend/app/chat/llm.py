@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GROQ_BASE_URL = os.getenv("GROQ_BASE_URL")
-GROQ_MODEL = os.getenv("openai/gpt-oss-120b")
+GROQ_MODEL = os.getenv("GROQ_MODEL")
 
 client = OpenAI(api_key=GROQ_API_KEY, base_url=GROQ_BASE_URL)
 

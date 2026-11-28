@@ -34,12 +34,13 @@ from app.core.redis_client import redis_client
 
 logger = logging.getLogger(__name__)
 
-CONVERSATION_TTL_SECONDS = 86_400   # 24 hours
+CONVERSATION_TTL_SECONDS = 86_400  # 24 hours
 
 
 # ------------------------------------------------------------------ #
 #  Helper: build the Redis key                                        #
 # ------------------------------------------------------------------ #
+
 
 def _make_conversation_key(conversation_id: str) -> str:
     return f"conversation:{conversation_id}"
@@ -48,6 +49,7 @@ def _make_conversation_key(conversation_id: str) -> str:
 # ------------------------------------------------------------------ #
 #  Public interface (same signatures as the old dict-based store)     #
 # ------------------------------------------------------------------ #
+
 
 def create_conversation() -> str:
     """
@@ -81,14 +83,12 @@ def create_conversation() -> str:
 
 def _conversation_exists(conversation_id: str) -> bool:
     """
-,Return True if this conversation was ever created.
-    Checks both the meta marker and the message list.
+    ,Return True if this conversation was ever created.
+        Checks both the meta marker and the message list.
     """
     meta_key = f"conversation_meta:{conversation_id}"
-    msg_key  = _make_conversation_key(conversation_id)
-    return bool(
-        redis_client.exists(meta_key) or redis_client.exists(msg_key)
-    )
+    msg_key = _make_conversation_key(conversation_id)
+    return bool(redis_client.exists(meta_key) or redis_client.exists(msg_key))
 
 
 def get_conversation(conversation_id: str) -> list[dict[str, str]]:
@@ -174,9 +174,12 @@ def delete_conversation(conversation_id: str) -> None:
         raise KeyError(conversation_id)
 
     try:
-        redis_client.delete(_make_conversation_key(conversation_id))
-        redis_client.delete(f"conversation_meta:{conversation_id}")
+        redis_client.delete(
+            _make_conversation_key(conversation_id),
+            f"conversation_meta:{conversation_id}",
+        )
         logger.debug("Conversation deleted | conversation_id=%s", conversation_id)
+
     except redis.RedisError as exc:
         logger.error(
             "Conversation delete failed | conversation_id=%s | error=%s",
