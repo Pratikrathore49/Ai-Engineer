@@ -25,6 +25,7 @@ from app.documents.schemas import (
     DocumentListItem,
     DocumentUploadResponse,
     DocumentDelete,
+    ChunkItem,
 )
 from app.documents.models import Document, DocumentChunk
 from app.documents.retriever import retrieve_chunks
@@ -246,3 +247,39 @@ def search_documents(request: SearchRequest, db: Session = Depends(get_db)):
         results=results,
         total_results=len(results),
     )
+
+
+@router.get("/{document_id}/chunks", status_code=200, response_model=list[ChunkItem])
+def get_document_chunks(document_id: str, db: Session = Depends(get_db)):
+    """This Endpoint provide way to know the actual chunks"""
+    try:
+        document = db.query(Document).filter(Document.id == document_id).first()
+
+        if not document:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        chunks = (
+            db.query(DocumentChunk)
+            .filter(DocumentChunk.document_id == document_id)
+            .order_by(DocumentChunk.chunk_index)
+            .all()
+        )
+
+        return [
+            ChunkItem(
+                chunk_id=chunk.id,
+                chunk_index=chunk.chunk_index,
+                content=chunk.content,
+                token_count=chunk.token_count,
+            )
+            for chunk in chunks
+        ]
+
+    except Exception as exc:
+        logger.error(
+            "unable to retrive document chunks | document_id=%s | detail=%s",
+            document_id,
+            str(exc),
+        )
+
+        raise HTTPException(status_code=500, detail="Internal server error")

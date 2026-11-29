@@ -93,7 +93,7 @@ def conversation_history(conversation_id: str):
         raise HTTPException(status_code=404, detail="Conversation not found")
 
 
-@router.delete("/converations/{conversation_id}")
+@router.delete("/conversations/{conversation_id}")
 def delete_conversation_route(conversation_id: str):
     logger.debug("Deleting Conversation | conversation_id=%s", conversation_id)
     try:

@@ -79,3 +79,10 @@ class SearchResponse(BaseModel):
     query: str
     results: list[RetrievedChunk]
     total_results: int
+
+
+class ChunkItem(BaseModel):
+    chunk_id: str
+    chunk_index: int
+    content: str
+    token_count: int | None

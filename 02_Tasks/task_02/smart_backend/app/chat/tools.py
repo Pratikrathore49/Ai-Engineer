@@ -68,8 +68,8 @@ WEATHER_TOOL = {
 }
 
 MOCK_WEATHER = {
-    "london":   "15°C, rainy",
-    "tokyo":    "28°C, sunny",
+    "london": "15°C, rainy",
+    "tokyo": "28°C, sunny",
     "new york": "22°C, cloudy",
 }
 
@@ -109,16 +109,41 @@ def web_search(query: str) -> list[str]:
     ]
 
 
+# Word Count Tool
+WORD_COUNT_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "word_count",
+        "description": "Count the total word in the text string.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "text_content": {
+                    "type": "string",
+                    "description": "actual text that's count required.",
+                }
+            },
+            "required": ["text_content"],
+        },
+    },
+}
+
+
+def word_count(text_content: str) -> int:
+    return len(text_content.split())
+
+
 # ------------------------------------------------------------------ #
 #  REGISTRY                                                           #
 # ------------------------------------------------------------------ #
 
-TOOLS = [CALCULATOR_TOOL, WEATHER_TOOL, WEB_SEARCH_TOOL]
+TOOLS = [CALCULATOR_TOOL, WEATHER_TOOL, WEB_SEARCH_TOOL, WORD_COUNT_TOOL]
 
 TOOL_FUNCTIONS = {
-    "calculator":  calculate,
+    "calculator": calculate,
     "get_weather": get_weather,
-    "web_search":  web_search,
+    "web_search": web_search,
+    "word_count": word_count,
 }
 
 
@@ -133,14 +158,20 @@ def execute_tool(tool_name: str, arguments: str):
     logger.info("Tool called | tool_name=%s | arguments=%s", tool_name, arguments)
 
     try:
-        args   = json.loads(arguments)
+        args = json.loads(arguments)
         result = function(**args)
-        logger.debug("Tool result | tool_name=%s | result_preview=%s", tool_name, str(result)[:100])
+        logger.debug(
+            "Tool result | tool_name=%s | result_preview=%s",
+            tool_name,
+            str(result)[:100],
+        )
         return result
 
     except (json.JSONDecodeError, TypeError, KeyError) as exc:
         logger.error(
             "Tool execution failed | tool_name=%s | error_type=%s | detail=%s",
-            tool_name, type(exc).__name__, str(exc),
+            tool_name,
+            type(exc).__name__,
+            str(exc),
         )
         return f"Error executing tool: {exc}"
