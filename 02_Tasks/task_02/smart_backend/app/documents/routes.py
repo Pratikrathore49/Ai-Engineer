@@ -150,29 +150,63 @@ async def upload_document(
 
 
 @router.get("", response_model=PaginatedDocuments)
-def list_documents(page: int = 1, limit: int = 10, db: Session = Depends(get_db)):
+def list_documents(
+    page: int = 1,
+    limit: int = 10,
+    status: str | None = None,
+    file_type: str | None = None,
+    search: str | None = None,
+    db: Session = Depends(get_db),
+):
     """Return all documents ordered by newest first."""
     logger.info("Fetching documents | page=%s | limit=%s", page, limit)
+
     # Validate inputs
-    if page < 1:
-        logger.warning("Invalid pagination request | page=%s", page)
-        raise HTTPException(status_code=400, detail="page must be 1 or greater.")
-    if limit < 1 or limit > 100:
-        logger.warning("Invalid pagination limit | limit=%s", limit)
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 100.")
 
-    total = db.query(Document).count()
+    if page < 1 or not 1 <= limit <= 100:
+        logger.warning("Invalid pagination request | page=%s | limit=%s", page, limit)
+        raise HTTPException(status_code=400, detail="Invalid pagination parametrs.")
 
+    VALID_STATUSES = {"processing", "ready", "failed"}
+    VALID_FILE_TYPES = {"pdf", "txt", "md"}
+
+    if status is not None and status not in VALID_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid status '{status}'. Must be one of: {', '.join(VALID_STATUSES)}",
+        )
+
+    if file_type is not None and file_type not in VALID_FILE_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid file_type '{file_type}'. Must be one of: {', '.join(VALID_FILE_TYPES)}",
+        )
+    
+
+    query = db.query(Document)
+    # Apply filters
+    if status:
+        query = query.filter(Document.status == status)
+
+    if file_type:
+        query = query.filter(Document.file_type == file_type)
+
+    if search:
+        query = query.filter(Document.filename.ilike(f"%{search}%"))
+    # Count filtered records
+    total = query.count()
+
+    # Pagination
     offset = (page - 1) * limit  # page=1 → skip 0, page=2 → skip 10
 
     documents = (
-        db.query(Document)
+        query
         .order_by(Document.created_at.desc())
         .offset(offset)
         .limit(limit)
         .all()
     )
-    total_pages = max(1, (total + limit - 1)) // limit
+    total_pages = max(1, (total + limit - 1) // limit)
     logger.info(
         "Document fetched successfully | returned=%s | total=%s | total_pages=%s",
         len(documents),
