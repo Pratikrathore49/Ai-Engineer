@@ -27,6 +27,14 @@ class DocumentListItem(DocumentBase):
     created_at: datetime
 
 
+class PaginatedDocuments(BaseModel):
+    total: int  # total documents in DB
+    page: int  # current page
+    limit: int  # item per page
+    total_pages: int  # how many pages exist
+    items: list[DocumentListItem]
+
+
 class DocumentDetail(DocumentBase):
     """Detailed document information."""
 

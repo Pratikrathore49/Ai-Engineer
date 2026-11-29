@@ -26,6 +26,7 @@ from app.documents.schemas import (
     DocumentUploadResponse,
     DocumentDelete,
     ChunkItem,
+    PaginatedDocuments,
 )
 from app.documents.models import Document, DocumentChunk
 from app.documents.retriever import retrieve_chunks
@@ -148,22 +149,53 @@ async def upload_document(
 # ── GET /documents ─────────────────────────────────────────────────
 
 
-@router.get("", response_model=list[DocumentListItem])
-def list_documents(db: Session = Depends(get_db)):
+@router.get("", response_model=PaginatedDocuments)
+def list_documents(page: int = 1, limit: int = 10, db: Session = Depends(get_db)):
     """Return all documents ordered by newest first."""
-    documents = db.query(Document).order_by(Document.created_at.desc()).all()
+    logger.info("Fetching documents | page=%s | limit=%s", page, limit)
+    # Validate inputs
+    if page < 1:
+        logger.warning("Invalid pagination request | page=%s", page)
+        raise HTTPException(status_code=400, detail="page must be 1 or greater.")
+    if limit < 1 or limit > 100:
+        logger.warning("Invalid pagination limit | limit=%s", limit)
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 100.")
 
-    return [
-        DocumentListItem(
-            document_id=doc.id,
-            filename=doc.filename,
-            file_type=doc.file_type,
-            file_size_bytes=doc.file_size_bytes,
-            status=doc.status,
-            created_at=doc.created_at,
-        )
-        for doc in documents
-    ]
+    total = db.query(Document).count()
+
+    offset = (page - 1) * limit  # page=1 → skip 0, page=2 → skip 10
+
+    documents = (
+        db.query(Document)
+        .order_by(Document.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    total_pages = max(1, (total + limit - 1)) // limit
+    logger.info(
+        "Document fetched successfully | returned=%s | total=%s | total_pages=%s",
+        len(documents),
+        total,
+        total_pages,
+    )
+    return PaginatedDocuments(
+        total=total,
+        page=page,
+        page_size=limit,
+        total_pages=total_pages,
+        items=[
+            DocumentListItem(
+                document_id=doc.id,
+                filename=doc.filename,
+                file_type=doc.file_type,
+                file_size_bytes=doc.file_size_bytes,
+                status=doc.status,
+                created_at=doc.created_at,
+            )
+            for doc in documents
+        ],
+    )
 
 
 # ── GET /documents/{document_id} ───────────────────────────────────
@@ -274,7 +306,8 @@ def get_document_chunks(document_id: str, db: Session = Depends(get_db)):
             )
             for chunk in chunks
         ]
-
+    except HTTPException:
+        raise  # let it pass through untouched
     except Exception as exc:
         logger.error(
             "unable to retrive document chunks | document_id=%s | detail=%s",
