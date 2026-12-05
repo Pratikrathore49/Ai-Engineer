@@ -216,7 +216,7 @@ def list_documents(
     return PaginatedDocuments(
         total=total,
         page=page,
-        page_size=limit,
+        limit=limit,
         total_pages=total_pages,
         items=[
             DocumentListItem(

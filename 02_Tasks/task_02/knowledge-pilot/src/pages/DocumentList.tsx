@@ -11,12 +11,13 @@ import { useDocumentUpload } from '@hooks/useDocumentUpload'
 import { listDocuments } from '@lib/documents'
 
 function DocumentList() {
-    const { data: documents = [], isLoading } = useQuery({
+    const { data, isLoading } = useQuery({
         queryKey: ['documents'],
-        queryFn: listDocuments,
+        queryFn: () => listDocuments(),
         refetchInterval: 5000,
     })
 
+    const documents = data?.items ?? []
     const uploadMutation = useDocumentUpload()
 
     return (
