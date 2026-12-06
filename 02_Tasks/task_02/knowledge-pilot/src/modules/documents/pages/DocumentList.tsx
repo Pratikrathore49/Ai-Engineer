@@ -2,18 +2,24 @@
 // Page-level orchestrator — only composes pieces together.
 // No formatting logic, no mutation logic, no polling logic lives here.
 
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { DocumentEmptyState } from '../components/DocumentEmptyState'
 import { DocumentRow } from '../components/DocumentRow'
+import { Pagination } from '../components/Pagination'
 import { UploadButton } from '../components/UploadButton'
 import { useDocumentUpload } from '../hooks/useDocumentUpload'
 import { listDocuments } from '../services/documentService'
 
+const PAGE_SIZE = 10
+
 function DocumentList() {
+    const [page, setPage] = useState(1)
+
     const { data: documents, isLoading } = useQuery({
-        queryKey: ['documents'],
-        queryFn: listDocuments,
+        queryKey: ['documents', page],
+        queryFn: () => listDocuments(page, PAGE_SIZE),
         refetchInterval: 5000,
     })
 
@@ -55,6 +61,17 @@ function DocumentList() {
                     </div>
                 )}
             </div>
+
+            {/* Pagination */}
+            {documents && (
+                <Pagination
+                    page={documents.page}
+                    totalPages={documents.total_pages}
+                    total={documents.total}
+                    limit={PAGE_SIZE}
+                    onPageChange={setPage}
+                />
+            )}
 
             <p className="text-xs text-slate-600 mt-3 text-center">
                 Supported: PDF, TXT, MD · Max size: 10MB
