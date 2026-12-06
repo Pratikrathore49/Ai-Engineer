@@ -2,8 +2,8 @@
 // All document-related API calls.
 // Every function uses apiClient — no fetch, no raw axios.
 
-import type { Document, DocumentUploadResponse } from '../types'
-import { apiClient } from '@infrastructure/api/client'
+import type { Document, Documents, DocumentUploadResponse } from '../types'
+import { apiClient } from '@/infrastructure/api/client'
 
 export async function uploadDocument(file: File): Promise<DocumentUploadResponse> {
   // WHY FormData?
@@ -16,8 +16,8 @@ export async function uploadDocument(file: File): Promise<DocumentUploadResponse
   return response.data
 }
 
-export async function listDocuments(): Promise<Document[]> {
-  const response = await apiClient.get<Document[]>('/documents')
+export async function listDocuments(): Promise<Documents> {
+  const response = await apiClient.get<Documents>('/documents')
   return response.data
 }
 

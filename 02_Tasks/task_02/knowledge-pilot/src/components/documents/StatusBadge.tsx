@@ -2,7 +2,7 @@
 // Renders a coloured pill for processing / ready / failed status.
 
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
-import type { Document } from '@types/index'
+import type { Document } from '@/types'
 
 interface StatusBadgeProps {
     status: Document['status']

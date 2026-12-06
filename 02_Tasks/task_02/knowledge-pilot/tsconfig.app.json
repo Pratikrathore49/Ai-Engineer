@@ -12,37 +12,45 @@
         ],
         "allowArbitraryExtensions": true,
         "skipLibCheck": true,
-        /* Bundler mode */
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
         "verbatimModuleSyntax": true,
         "moduleDetection": "force",
         "noEmit": true,
         "jsx": "react-jsx",
-        /* Linting */
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "erasableSyntaxOnly": true,
         "noFallthroughCasesInSwitch": true,
+        "ignoreDeprecations": "6.0",
         "baseUrl": ".",
         "paths": {
-            "@app/*": [
-                "./src/app/*"
+            "@/*": [
+                "./src/*"
             ],
-            "@modules/*": [
-                "./src/modules/*"
+            "@lib/*": [
+                "./src/lib/*"
             ],
-            "@shared/*": [
+            "@types/*": [
+                "./src/types/*"
+            ],
+            "@components/*": [
+                "./src/components/*"
+            ],
+            "@pages/*": [
+                "./src/pages/*"
+            ],
+            "@hooks/*": [
+                "./src/hooks/*"
+            ],
+            "@utils/*": [
+                "./src/utils/*"
+            ],
+            "@shared/*":[
                 "./src/shared/*"
             ],
-            "@infrastructure/*": [
-                "./src/infrastructure/*"
-            ],
-            "@assets/*": [
-                "./src/assets/*"
-            ],
-            "@styles/*": [
-                "./src/styles/*"
+            "@modules/*":[
+                "./src/modules/*"
             ]
         }
     },

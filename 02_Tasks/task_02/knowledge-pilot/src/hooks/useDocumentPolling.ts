@@ -4,7 +4,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDocument } from '@lib/documents'
-import type { Document } from '@types/index'
+import type { Document } from '@/types'
 
 export function useDocumentPolling(doc: Document) {
     const queryClient = useQueryClient()

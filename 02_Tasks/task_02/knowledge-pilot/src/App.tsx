@@ -1,16 +1,15 @@
+// src/App.tsx
+// Root component — only responsibility is wrapping with BrowserRouter.
+// All routes are defined in AppRouter.tsx.
 
 import { BrowserRouter } from 'react-router-dom'
-import AppRouter from "./AppRouter"
-import { Toaster } from 'sonner'
-
+import AppRouter from './AppRouter'
 
 function App() {
-    return (<>    
-    <Toaster position='top-right' richColors />
+    return (
         <BrowserRouter>
-        <AppRouter />
-    </BrowserRouter></>
-
+            <AppRouter />
+        </BrowserRouter>
     )
 }
 

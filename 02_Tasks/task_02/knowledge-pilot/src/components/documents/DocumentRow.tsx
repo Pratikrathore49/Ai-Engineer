@@ -5,7 +5,7 @@
 import { Layers } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useDocumentPolling } from '@hooks/useDocumentPolling'
-import type { Document } from '@types/index'
+import type { Document } from '@/types'
 import { formatBytes } from '@utils/format'
 import { FileIcon } from '@components/documents/FileIcon'
 import { StatusBadge } from '@components/documents/StatusBadge'

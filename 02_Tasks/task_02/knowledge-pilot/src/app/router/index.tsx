@@ -7,21 +7,21 @@
 //   you add them here without touching App.tsx.
 
 import { Routes, Route } from 'react-router-dom'
-import { Layout } from '@shared/components/layout/Layout'
-import { Dashboard } from '@modules/dashboard'
-import { DocumentList, DocumentDetail } from '@modules/documents'
-import { SearchPage } from '@modules/search'
+import { Dashboard } from '@/modules/dashboard'
+import { Layout } from '@/shared/components/layout/Layout'
+import { DocumentDetail, DocumentList } from '@/modules/documents'
+import { SearchPage } from '@/modules/search'
 
 export function AppRouter() {
-  return (
-    <Routes>
-      <Route path="/" element={<Layout />}>
-        {/* All pages render inside Layout's <Outlet /> */}
-        <Route index element={<Dashboard />} />
-        <Route path="documents" element={<DocumentList />} />
-        <Route path="documents/:id" element={<DocumentDetail />} />
-        <Route path="search" element={<SearchPage />} />
-      </Route>
-    </Routes>
-  )
+    return (
+        <Routes>
+            <Route path="/" element={<Layout />}>
+                {/* All pages render inside Layout's <Outlet /> */}
+                <Route index element={<Dashboard />} />
+                <Route path="documents" element={<DocumentList />} />
+                <Route path="documents/:id" element={<DocumentDetail />} />
+                <Route path="search" element={<SearchPage />} />
+            </Route>
+        </Routes>
+    )
 }

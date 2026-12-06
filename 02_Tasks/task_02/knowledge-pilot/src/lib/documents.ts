@@ -1,40 +1,58 @@
 // src/lib/documents.ts
-// All document-related API calls.
-// Every function uses apiClient — no fetch, no raw axios.
+// All document-related API calls, typed against the real backend schemas.
+// Backend routes: GET /documents (paginated), POST /upload, GET /:id,
+//                 DELETE /:id, GET /:id/chunks, POST /search
 
-import type { Document, DocumentListParams, DocumentUploadResponse, PaginatedDocuments } from "@types\index";
-import { apiClient } from "./client";
+import type {
+    ChunkItem,
+    Document,
+    DocumentListParams,
+    DocumentUploadResponse,
+    PaginatedDocuments,
+    SearchRequest,
+    SearchResponse,
+} from '../types'
+import { apiClient } from './client'
 
-
+// ── Upload ─────────────────────────────────────────────────────────
+// multipart/form-data — axios sets Content-Type automatically with FormData
 export async function uploadDocument(file: File): Promise<DocumentUploadResponse> {
-    // WHY FormData?
-    //   File uploads use multipart/form-data encoding, not JSON.
-    //   axios sets the Content-Type header automatically when you pass FormData.
     const form = new FormData()
     form.append('file', file)
-
-    const response = await apiClient.post<DocumentUploadResponse>(
-        '/documents/upload', form
-    )
-    return response.data
+    const res = await apiClient.post<DocumentUploadResponse>('/documents/upload', form)
+    return res.data
 }
 
-// export async function listDocuments(): Promise<Document[]> {
-//     const response = await apiClient.get<Document[]>("/documents")
-//     return response.data
-// }
-export async function listDocuments(
-    params: DocumentListParams = {}
-): Promise<PaginatedDocuments> {
-    const response = await apiClient.get<PaginatedDocuments>('/documents', {
-        params,   // axios serializes this as ?page=1&limit=10&status=ready etc.
-        // undefined values are automatically skipped by axios
-    })
-    return response.data
+// ── List (paginated + filterable) ─────────────────────────────────
+// Maps to: GET /documents?page=1&limit=10&status=ready&file_type=pdf&search=foo
+export async function listDocuments(params: DocumentListParams = {}): Promise<PaginatedDocuments> {
+    const res = await apiClient.get<PaginatedDocuments>('/documents', { params })
+    return res.data
 }
 
-
+// ── Single document ───────────────────────────────────────────────
+// Maps to: GET /documents/:id — returns DocumentDetail (includes chunk_count)
 export async function getDocument(documentId: string): Promise<Document> {
-    const response = await apiClient.get<Document>(`/documents/${documentId}`)
-    return response.data
+    const res = await apiClient.get<Document>(`/documents/${documentId}`)
+    return res.data
+}
+
+// ── Delete ────────────────────────────────────────────────────────
+// Maps to: DELETE /documents/:id
+export async function deleteDocument(documentId: string): Promise<void> {
+    await apiClient.delete(`/documents/${documentId}`)
+}
+
+// ── Chunks ────────────────────────────────────────────────────────
+// Maps to: GET /documents/:id/chunks — ordered by chunk_index
+export async function getDocumentChunks(documentId: string): Promise<ChunkItem[]> {
+    const res = await apiClient.get<ChunkItem[]>(`/documents/${documentId}/chunks`)
+    return res.data
+}
+
+// ── Semantic search ───────────────────────────────────────────────
+// Maps to: POST /documents/search
+export async function searchDocuments(request: SearchRequest): Promise<SearchResponse> {
+    const res = await apiClient.post<SearchResponse>('/documents/search', request)
+    return res.data
 }

@@ -1,37 +1,32 @@
-// Layout.tsx
-// The 3-column shell that wraps every page.
-//
-// WHY <Outlet />?
-//   React Router's Outlet renders whichever child route matched.
-//   So when the user goes to /documents, the Layout renders with
-//   DocumentList inside the Outlet — Sidebar and ChatPanel stay fixed.
-//
-// Column widths:
-//   Sidebar   → fixed 240px, never shrinks
-//   Main area → flex-1 (takes all remaining space)
-//   ChatPanel → fixed 320px, never shrinks
+// src/components/Layout.tsx
+// 3-column shell: Sidebar (fixed left) | main content (scrollable) | ChatPanel (fixed right).
+// React Router's <Outlet /> renders the matched child route into the center column.
+// Sidebar and ChatPanel persist across all page navigations.
 
 import { Outlet } from 'react-router-dom'
-import Sidebar from './Sidebar'
 import ChatPanel from './ChatPanel'
+import Sidebar from './Sidebar'
 
 function Layout() {
-  return (
-    <div className="flex h-screen bg-[#0f172a] text-white overflow-hidden">
+    return (
+        <div className="flex h-screen bg-[#0f172a] text-white overflow-hidden">
 
-      {/* LEFT — Sidebar navigation, fixed width */}
-      <Sidebar />
+            {/* LEFT — fixed 240px sidebar */}
+            <Sidebar />
 
-      {/* CENTER — Main content area, scrollable */}
-      <main className="flex-1 overflow-y-auto p-6">
-        <Outlet />
-      </main>
+            {/* CENTER — flex-1, scrolls independently */}
+            <main className="flex-1 overflow-y-auto">
+                {/* Inner padding wrapper keeps content away from edges */}
+                <div className="px-7 py-7 min-h-full">
+                    <Outlet />
+                </div>
+            </main>
 
-      {/* RIGHT — Chat panel, fixed width */}
-      <ChatPanel />
+            {/* RIGHT — fixed 320px chat panel */}
+            <ChatPanel />
 
-    </div>
-  )
+        </div>
+    )
 }
 
 export default Layout
