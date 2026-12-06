@@ -1,9 +1,6 @@
-// src/app/providers/AppProvider.tsx
-// Composes all app-level providers in one place.
-// Add ThemeProvider, AuthProvider, etc. here as the app grows.
-
 import type { ReactNode } from 'react'
 import { QueryProvider } from './QueryProvider'
+import { ThemeProvider } from './ThemeProvider'
 
 interface AppProviderProps {
   children: ReactNode
@@ -11,8 +8,9 @@ interface AppProviderProps {
 
 export function AppProvider({ children }: AppProviderProps) {
   return (
-    <QueryProvider>
-      {children}
-    </QueryProvider>
+    // ThemeProvider wraps the app so theme state is available everywhere (layout, panels, pages).
+    <ThemeProvider>
+      <QueryProvider>{children}</QueryProvider>
+    </ThemeProvider>
   )
 }

@@ -1,65 +1,7 @@
-@import "tailwindcss";
+﻿@import "./styles/globals.css";
 
-/* ── Design tokens — single source of truth for colors ───────────── */
-@theme {
-  /* Brand blues */
-  --color-primary-50:  #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-
-  /* Surface palette — dark navy */
-  --color-surface:          #0f172a;
-  --color-surface-card:     #1e293b;
-  --color-surface-elevated: #253347;
-  --color-surface-border:   #334155;
-}
-
-/* ── Base resets ─────────────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  /* Prevent layout shift when scrollbar appears */
-  scrollbar-gutter: stable;
-}
-
-body {
-  background-color: #0f172a;
-  color: #f1f5f9;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* ── Thin scrollbar — fits the dark theme ───────────────────────── */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 99px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
-/* ── Smooth scroll globally ─────────────────────────────────────── */
-* {
-  scroll-behavior: smooth;
-}
-
-/* ── Focus ring — accessible but not ugly ──────────────────────── */
-:focus-visible {
-  outline: 2px solid #3b82f6;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
+/*
+  Legacy entry stylesheet.
+  The app's active entry imports styles/globals.css directly, but we keep this file
+  as a thin forwarder so any remaining imports use the same centralized theme tokens.
+*/

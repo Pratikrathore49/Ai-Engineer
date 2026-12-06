@@ -16,29 +16,29 @@ export function Pagination({ page, totalPages, total, limit, onPageChange }: Pag
 
   return (
     <div className="flex items-center justify-between mt-4 px-1 gap-4">
-      <p className="text-xs text-slate-500">
-        Showing <span className="text-slate-300">{from}–{to}</span> of <span className="text-slate-300">{total}</span>
+      <p className="text-xs text-text-muted">
+        Showing <span className="text-text-primary">{from}–{to}</span> of <span className="text-text-primary">{total}</span>
       </p>
 
       <div className="flex items-center gap-2">
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#2a3a5a] bg-[#121c31] text-sm text-slate-300 hover:bg-[#18243d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-secondary hover:text-text-primary hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label="Previous page"
         >
           <ChevronLeft size={15} />
           Prev
         </button>
 
-        <span className="px-3 py-2 text-xs text-slate-300 bg-[#0f172a] border border-[#2a3a5a] rounded-lg min-w-[76px] text-center">
+        <span className="px-3 py-2 text-xs text-text-primary bg-app-bg-muted border border-border rounded-lg min-w-[76px] text-center">
           {page} / {totalPages}
         </span>
 
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#2a3a5a] bg-[#121c31] text-sm text-slate-300 hover:bg-[#18243d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-secondary hover:text-text-primary hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label="Next page"
         >
           Next

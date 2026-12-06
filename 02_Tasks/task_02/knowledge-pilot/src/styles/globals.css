@@ -1,19 +1,99 @@
 @import "tailwindcss";
 
+/*
+  Centralized design tokens (single source of truth).
+  We define semantic CSS variables here so components never hardcode colors.
+  Light/dark themes override only these variables, which keeps the UI consistent
+  and makes future rebranding/theme changes safe and low-effort.
+*/
 @theme {
-  --color-primary-50:  #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-900: #1e3a5f;
+  --color-app-bg: var(--app-bg);
+  --color-app-bg-muted: var(--app-bg-muted);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-contrast: var(--brand-contrast);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-overlay: var(--overlay);
+  --color-shadow: var(--shadow);
+}
 
-  --color-surface:         #0b1220;
-  --color-surface-panel:   #111a2e;
-  --color-surface-card:    #162033;
-  --color-surface-elevated:#1c2940;
-  --color-surface-border:  #26324a;
+/* Dark theme tokens (default). */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #0b1220;
+  --app-bg-muted: #101a2e;
+  --surface: #121c31;
+  --surface-muted: #18243d;
+  --surface-elevated: #1c2942;
+  --border: #26324a;
+  --border-strong: #35507a;
+  --text-primary: #e6edf8;
+  --text-secondary: #b7c5d9;
+  --text-muted: #7f90a8;
+  --brand: #3b82f6;
+  --brand-hover: #4f93ff;
+  --brand-soft: rgba(59, 130, 246, 0.14);
+  --brand-contrast: #ffffff;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.14);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.14);
+  --overlay: rgba(15, 23, 42, 0.6);
+  --shadow: rgba(2, 8, 23, 0.35);
+  --app-gradient-a: rgba(59, 130, 246, 0.18);
+  --app-gradient-b: rgba(99, 102, 241, 0.12);
+}
+
+/* Light theme tokens. Only variable values change, so components stay the same. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --app-bg: #f5f7fb;
+  --app-bg-muted: #eef3f9;
+  --surface: #ffffff;
+  --surface-muted: #f3f6fb;
+  --surface-elevated: #ffffff;
+  --border: #dbe4f0;
+  --border-strong: #b9c9dd;
+  --text-primary: #142033;
+  --text-secondary: #44556f;
+  --text-muted: #6b7c93;
+  --brand: #2563eb;
+  --brand-hover: #1d4ed8;
+  --brand-soft: rgba(37, 99, 235, 0.1);
+  --brand-contrast: #ffffff;
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.1);
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.12);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.1);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.1);
+  --overlay: rgba(255, 255, 255, 0.7);
+  --shadow: rgba(15, 23, 42, 0.08);
+  --app-gradient-a: rgba(37, 99, 235, 0.1);
+  --app-gradient-b: rgba(99, 102, 241, 0.08);
 }
 
 *,
@@ -29,14 +109,15 @@ html {
 body {
   margin: 0;
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-  background-color: #0b1220;
+  background-color: var(--app-bg);
   background-image:
-    radial-gradient(1200px 600px at 10% -10%, rgba(59, 130, 246, 0.18), transparent 60%),
-    radial-gradient(800px 500px at 90% 0%, rgba(99, 102, 241, 0.12), transparent 55%);
-  color: #e5edf8;
+    radial-gradient(1200px 600px at 10% -10%, var(--app-gradient-a), transparent 60%),
+    radial-gradient(800px 500px at 90% 0%, var(--app-gradient-b), transparent 55%);
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 #root {
@@ -44,8 +125,8 @@ body {
 }
 
 ::selection {
-  background: rgba(59, 130, 246, 0.35);
-  color: #fff;
+  background: color-mix(in srgb, var(--brand) 35%, transparent);
+  color: var(--brand-contrast);
 }
 
 ::-webkit-scrollbar {
@@ -56,15 +137,15 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--border-strong);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--text-muted);
 }
 
 :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
   border-radius: 6px;
 }

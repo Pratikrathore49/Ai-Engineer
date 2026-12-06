@@ -6,9 +6,10 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
+  // Status colors come from semantic tokens so meaning stays consistent across themes.
   if (status === 'ready') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-success bg-success-soft border border-success/20 px-2.5 py-1 rounded-full">
         <CheckCircle2 size={12} />
         Ready
       </span>
@@ -16,14 +17,14 @@ export function StatusBadge({ status }: StatusBadgeProps) {
   }
   if (status === 'processing') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-warning bg-warning-soft border border-warning/20 px-2.5 py-1 rounded-full">
         <Loader2 size={12} className="animate-spin" />
         Processing
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-300 bg-rose-500/10 border border-rose-500/20 px-2.5 py-1 rounded-full">
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-danger bg-danger-soft border border-danger/20 px-2.5 py-1 rounded-full">
       <AlertCircle size={12} />
       Failed
     </span>

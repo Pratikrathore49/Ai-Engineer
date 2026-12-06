@@ -21,7 +21,7 @@ export function UploadButton({ isPending, onFileSelect }: UploadButtonProps) {
       <button
         onClick={() => fileInputRef.current?.click()}
         disabled={isPending}
-        className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl transition-colors shadow-lg shadow-blue-900/25"
+        className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed text-brand-contrast text-sm font-medium rounded-xl transition-colors shadow-lg shadow-brand/20"
       >
         {isPending ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
         {isPending ? 'Uploading...' : 'Upload document'}
