@@ -1,6 +1,3 @@
-// src/modules/documents/components/Pagination.tsx
-// Stateless pagination controls — receives current state, emits events.
-
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface PaginationProps {
@@ -18,34 +15,34 @@ export function Pagination({ page, totalPages, total, limit, onPageChange }: Pag
   const to = Math.min(page * limit, total)
 
   return (
-    <div className="flex items-center justify-between mt-4 px-1">
+    <div className="flex items-center justify-between mt-4 px-1 gap-4">
       <p className="text-xs text-slate-500">
-        Showing {from}–{to} of {total}
+        Showing <span className="text-slate-300">{from}–{to}</span> of <span className="text-slate-300">{total}</span>
       </p>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-2">
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#334155]
-                     disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#2a3a5a] bg-[#121c31] text-sm text-slate-300 hover:bg-[#18243d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label="Previous page"
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={15} />
+          Prev
         </button>
 
-        <span className="px-3 py-1 text-xs text-slate-300 bg-[#1e293b] border border-[#334155] rounded-md min-w-[72px] text-center">
+        <span className="px-3 py-2 text-xs text-slate-300 bg-[#0f172a] border border-[#2a3a5a] rounded-lg min-w-[76px] text-center">
           {page} / {totalPages}
         </span>
 
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#334155]
-                     disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#2a3a5a] bg-[#121c31] text-sm text-slate-300 hover:bg-[#18243d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label="Next page"
         >
-          <ChevronRight size={16} />
+          Next
+          <ChevronRight size={15} />
         </button>
       </div>
     </div>

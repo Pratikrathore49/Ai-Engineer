@@ -1,32 +1,48 @@
-// src/components/Layout.tsx
-// 3-column shell: Sidebar (fixed left) | main content (scrollable) | ChatPanel (fixed right).
-// React Router's <Outlet /> renders the matched child route into the center column.
-// Sidebar and ChatPanel persist across all page navigations.
-
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
+import { Bot } from 'lucide-react'
 import ChatPanel from './ChatPanel'
 import Sidebar from './Sidebar'
 
+const PAGE_META: Record<string, { title: string; subtitle: string }> = {
+  '/': { title: 'Dashboard', subtitle: 'Monitor your knowledge base at a glance' },
+  '/documents': { title: 'Documents', subtitle: 'Upload, track, and manage your sources' },
+  '/search': { title: 'Search', subtitle: 'Find answers across your documents' },
+}
+
 function Layout() {
-    return (
-        <div className="flex h-screen bg-[#0f172a] text-white overflow-hidden">
+  const location = useLocation()
+  const meta = PAGE_META[location.pathname] ?? {
+    title: 'Document',
+    subtitle: 'Review document details and extracted content',
+  }
 
-            {/* LEFT — fixed 240px sidebar */}
-            <Sidebar />
+  return (
+    <div className="flex h-screen bg-transparent text-slate-100 overflow-hidden">
+      <Sidebar />
 
-            {/* CENTER — flex-1, scrolls independently */}
-            <main className="flex-1 overflow-y-auto">
-                {/* Inner padding wrapper keeps content away from edges */}
-                <div className="px-7 py-7 min-h-full">
-                    <Outlet />
-                </div>
-            </main>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="h-16 shrink-0 border-b border-[#26324a]/80 bg-[#0f172a]/60 backdrop-blur-xl px-6 flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white truncate">{meta.title}</p>
+            <p className="text-xs text-slate-400 truncate">{meta.subtitle}</p>
+          </div>
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.12)]" />
+            <span className="text-[11px] font-medium text-emerald-300">System online</span>
+            <Bot size={13} className="text-emerald-300/80 ml-1" />
+          </div>
+        </header>
 
-            {/* RIGHT — fixed 320px chat panel */}
-            <ChatPanel />
+        <main className="flex-1 min-h-0 overflow-y-auto">
+          <div className="px-6 py-6 lg:px-8 max-w-[1600px] mx-auto w-full">
+            <Outlet />
+          </div>
+        </main>
+      </div>
 
-        </div>
-    )
+      <ChatPanel />
+    </div>
+  )
 }
 
 export default Layout

@@ -1,16 +1,20 @@
-// src/modules/documents/components/FileIcon.tsx
-// Small coloured square icon representing a document file.
-
 import { FileText } from 'lucide-react'
 
 interface FileIconProps {
   fileType: string
 }
 
-export function FileIcon({ fileType: _fileType }: FileIconProps) {
+const STYLES: Record<string, string> = {
+  pdf: 'bg-rose-500/10 border-rose-500/20 text-rose-300',
+  md: 'bg-violet-500/10 border-violet-500/20 text-violet-300',
+  txt: 'bg-sky-500/10 border-sky-500/20 text-sky-300',
+}
+
+export function FileIcon({ fileType }: FileIconProps) {
+  const style = STYLES[fileType.toLowerCase()] ?? 'bg-blue-500/10 border-blue-500/20 text-blue-300'
   return (
-    <div className="w-8 h-8 bg-blue-600/20 rounded-lg flex items-center justify-center">
-      <FileText size={16} className="text-blue-400" />
+    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${style}`}>
+      <FileText size={17} />
     </div>
   )
 }

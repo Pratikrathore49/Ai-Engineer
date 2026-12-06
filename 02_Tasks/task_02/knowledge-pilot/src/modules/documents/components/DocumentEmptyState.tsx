@@ -1,17 +1,19 @@
-// src/modules/documents/components/DocumentEmptyState.tsx
-// Shown when the document list is empty.
-
-import { FileText } from 'lucide-react'
+import { FileText, UploadCloud } from 'lucide-react'
 
 export function DocumentEmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="w-14 h-14 bg-[#334155] rounded-full flex items-center justify-center mb-4">
-        <FileText size={24} className="text-slate-500" />
+    <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+      <div className="relative mb-5">
+        <div className="w-16 h-16 rounded-2xl bg-[#18243d] border border-[#2a3a5a] flex items-center justify-center">
+          <FileText size={26} className="text-slate-400" />
+        </div>
+        <div className="absolute -right-2 -bottom-2 w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center">
+          <UploadCloud size={14} className="text-blue-300" />
+        </div>
       </div>
-      <p className="text-sm font-medium text-slate-300">No documents yet</p>
-      <p className="text-xs text-slate-500 mt-1">
-        Click Upload to add your first document
+      <p className="text-base font-medium text-slate-100">No documents yet</p>
+      <p className="text-sm text-slate-500 mt-1.5 max-w-sm leading-relaxed">
+        Upload a PDF, TXT, or MD file to build your knowledge base and start asking questions.
       </p>
     </div>
   )
