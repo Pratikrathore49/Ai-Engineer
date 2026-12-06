@@ -14,7 +14,8 @@ from fastapi import HTTPException
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_TYPES = {"pdf", "txt", "md"}
+SUPPORTED_TYPES = {"pdf", "txt", "md","docx"}
+
 
 def extract_text(file_bytes: bytes, file_type: str) -> str:
     """
@@ -43,6 +44,8 @@ def extract_text(file_bytes: bytes, file_type: str) -> str:
     try:
         if file_type == "pdf":
             return _extract_pdf(file_bytes)
+        elif file_type == "docx":
+            return _extract_docx(file_bytes)
         else:
             # txt and md are both plain text — just decode
             return _extract_text(file_bytes)
@@ -58,6 +61,77 @@ def extract_text(file_bytes: bytes, file_type: str) -> str:
             status_code=422,
             detail=f"Could not extract text from {file_type} file: {str(exc)}",
         )
+
+
+def _extract_docx(file_bytes: bytes) -> str:
+    """
+    Extract text from a Word .docx file.
+
+    WHY python-docx?
+      A .docx file is a ZIP archive containing XML files.
+      python-docx handles the ZIP + XML parsing and gives us
+      a clean Document object with paragraphs and tables.
+      Reading the ZIP manually would take 100+ lines of XML parsing.
+
+    WHY extract tables separately?
+      Tables in Word documents are not part of the paragraph flow.
+      They live in a separate XML structure. If you only iterate
+      doc.paragraphs you silently miss all table content —
+      which for legal contracts is often the most important part
+      (payment terms, parties, dates, obligations).
+
+    EXTRACTION ORDER:
+      We iterate doc.paragraphs for body text, then iterate
+      doc.tables for table content. This preserves reading order
+      for the main body. Table content is appended after body text
+      with a clear separator so the LLM knows it came from a table.
+    """
+    try:
+        from docx import Document as DocxDocument
+    except ImportError:
+        raise HTTPException(
+            status_code=500,
+            detail="python-docx is not installed. Run: pip install python-docx==1.1.2",
+        )
+
+    doc = DocxDocument(io.BytesIO(file_bytes))
+
+    parts: list[str] = []
+
+    # ── Body paragraphs ───────────────────────────────────────────
+    # Each paragraph in a Word doc maps to one <w:p> XML element.
+    # paragraph.text concatenates all runs (text chunks) in that paragraph.
+    for paragraph in doc.paragraphs:
+        text = paragraph.text.strip()
+        if text:  # skip empty paragraphs (blank lines between sections)
+            parts.append(text)
+
+    # ── Tables ────────────────────────────────────────────────────
+    # A Word table is a grid of rows and cells.
+    # We read cell by cell, row by row, table by table.
+    # Each cell can itself contain paragraphs, so we join them.
+    for table in doc.tables:
+        table_lines: list[str] = []
+        for row in table.rows:
+            # Join all non-empty cells in this row with a tab separator
+            # so "Party A | Obligation | Deadline" reads naturally
+            row_cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+            if row_cells:
+                table_lines.append(" | ".join(row_cells))
+
+        if table_lines:
+            # Wrap table content so the LLM and chunker know it's a table
+            parts.append("[TABLE]\n" + "\n".join(table_lines) + "\n[/TABLE]")
+
+    if not parts:
+        raise HTTPException(
+            status_code=422,
+            detail="Word document has no extractable text.",
+        )
+
+    raw = "\n\n".join(parts)
+    return _clean_text(raw)
+
 
 def _extract_pdf(file_bytes: bytes) -> str:
     """Extract text from PDF bytes using pypdf."""

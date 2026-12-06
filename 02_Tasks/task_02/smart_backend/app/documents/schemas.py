@@ -8,7 +8,8 @@ class DocumentBase(BaseModel):
     """Shared fields returned for a document."""
 
     filename: str = Field(..., min_length=1, max_length=255)
-    file_type: str = Field(..., pattern=r"^(pdf|txt|md)$")
+    # file_type: str = Field(..., pattern=r"^(pdf|txt|md)$")
+    file_type:str = Field(...,pattern=r"^(pdf|txt|md|docx)$")
     file_size_bytes: int = Field(..., ge=0)
     status: str = Field(..., min_length=1)
 

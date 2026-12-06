@@ -41,7 +41,7 @@ router = APIRouter(
 )
 
 MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
-ALLOWED_EXTENSIONS = {"pdf", "txt", "md"}
+ALLOWED_EXTENSIONS = {"pdf", "txt", "md", "docx"}
 
 
 def _get_extension(filename: str) -> str:
@@ -181,7 +181,6 @@ def list_documents(
             status_code=400,
             detail=f"Invalid file_type '{file_type}'. Must be one of: {', '.join(VALID_FILE_TYPES)}",
         )
-    
 
     query = db.query(Document)
     # Apply filters
@@ -200,11 +199,7 @@ def list_documents(
     offset = (page - 1) * limit  # page=1 → skip 0, page=2 → skip 10
 
     documents = (
-        query
-        .order_by(Document.created_at.desc())
-        .offset(offset)
-        .limit(limit)
-        .all()
+        query.order_by(Document.created_at.desc()).offset(offset).limit(limit).all()
     )
     total_pages = max(1, (total + limit - 1) // limit)
     logger.info(
