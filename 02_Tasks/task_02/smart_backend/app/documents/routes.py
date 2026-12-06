@@ -168,7 +168,7 @@ def list_documents(
         raise HTTPException(status_code=400, detail="Invalid pagination parametrs.")
 
     VALID_STATUSES = {"processing", "ready", "failed"}
-    VALID_FILE_TYPES = {"pdf", "txt", "md"}
+    VALID_FILE_TYPES = {"pdf", "txt", "md", "docx"}
 
     if status is not None and status not in VALID_STATUSES:
         raise HTTPException(
@@ -224,6 +224,29 @@ def list_documents(
             )
             for doc in documents
         ],
+    )
+
+
+@router.post("/search", response_model=SearchResponse)
+def search_documents(request: SearchRequest, db: Session = Depends(get_db)):
+    logger.info(
+        "Search request | query_preview='%s' | document_id=%s | top_k=%d",
+        request.query[:50],
+        request.document_id,
+        request.top_k,
+    )
+
+    results = retrieve_chunks(
+        query=request.query,
+        db=db,
+        document_id=request.document_id,
+        top_k=request.top_k,
+    )
+
+    return SearchResponse(
+        query=request.query,
+        results=results,
+        total_results=len(results),
     )
 
 
@@ -284,29 +307,6 @@ def delete_document(document_id: str, db: Session = Depends(get_db)):
         filename=filename,
         message="Document Deleted Successfully",
         document_id=document_id,
-    )
-
-
-@router.post("/search", response_model=SearchResponse)
-def search_documents(request: SearchRequest, db: Session = Depends(get_db)):
-    logger.info(
-        "Search request | query_preview='%s' | document_id=%s | top_k=%d",
-        request.query[:50],
-        request.document_id,
-        request.top_k,
-    )
-
-    results = retrieve_chunks(
-        query=request.query,
-        db=db,
-        document_id=request.document_id,
-        top_k=request.top_k,
-    )
-
-    return SearchResponse(
-        query=request.query,
-        results=results,
-        total_results=len(results),
     )
 
 
