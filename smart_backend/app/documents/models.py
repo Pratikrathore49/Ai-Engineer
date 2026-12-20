@@ -36,11 +36,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.db import Base
 from app.documents.embedder import EMBEDDING_DIMENSIONS
 
+
 # ── Helper: generate a UUID string ────────────────────────────────
 def _uuid() -> str:
     return str(uuid.uuid4())
 
+
 # ── Table 1: documents ─────────────────────────────────────────────
+
 
 class Document(Base):
     __tablename__ = "documents"
@@ -57,24 +60,37 @@ class Document(Base):
     )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     file_type: Mapped[str] = mapped_column(
-        String(10), nullable=False
+        String(10),
+        nullable=False,
         # WHY String(10)?
         #   "pdf", "txt", "md" — short strings, no need for Text.
         #   Constraining length catches bugs early.
     )
     file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="processing"
+        String(20),
+        nullable=False,
+        default="processing",
         # Values: "processing" | "ready" | "failed"
         # WHY a string and not an Enum?
         #   Simple strings are easier to extend later without a DB migration.
         #   For strict validation use Python Enum in the service layer.
     )
     content: Mapped[str] = mapped_column(
-        Text, nullable=True
-        #Stores the full extracted text of the document.
+        Text,
+        nullable=True,
+        # Stores the full extracted text of the document.
         # nullable = True so old rows without content don't break.
-        #task 17 (chunking) reads this column to split 
+        # task 17 (chunking) reads this column to split
+    )
+    description: Mapped[str] = mapped_column(
+        Text,
+        nullable=True,  # nullable=True so existing rows are not affected
+        default=None,  # existing rows get NULL, which is fine
+        # WHY nullable=True for new columns?
+        # If you set nullable=False on a new column, PostgreSQL must put a value
+        # in every existing row. If there is no default, the migration fails.
+        # Always add new columns as nullable=True first. You can tighten it later.
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -97,7 +113,9 @@ class Document(Base):
         # all its chunks (and their embeddings) are deleted automatically.
     )
 
+
 # ── Table 2: document_chunks ───────────────────────────────────────
+
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
@@ -115,19 +133,22 @@ class DocumentChunk(Base):
         #   deletes all its chunks too — no orphaned rows.
     )
     chunk_index: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
         # The position of this chunk in the original document.
         # chunk_index=0 is the first chunk, 1 is the second, etc.
         # Important for reconstructing document order when retrieving.
     )
     content: Mapped[str] = mapped_column(
-        Text, nullable=False
+        Text,
+        nullable=False,
         # WHY Text and not String(n)?
         #   Text has no length limit — chunks can be hundreds of words.
         #   String(n) would silently truncate or error on long chunks.
     )
     token_count: Mapped[int] = mapped_column(
-        Integer, nullable=True
+        Integer,
+        nullable=True,
         # How many tokens this chunk uses. Useful for:
         #   - Staying under LLM context limits
         #   - Billing estimation
@@ -141,9 +162,7 @@ class DocumentChunk(Base):
     )
 
     # Relationships
-    document: Mapped["Document"] = relationship(
-        "Document", back_populates="chunks"
-    )
+    document: Mapped["Document"] = relationship("Document", back_populates="chunks")
     embedding: Mapped["ChunkEmbedding"] = relationship(
         "ChunkEmbedding",
         back_populates="chunk",
@@ -153,7 +172,9 @@ class DocumentChunk(Base):
         # Each chunk has exactly one embedding row.
     )
 
+
 # ── Table 3: chunk_embeddings ──────────────────────────────────────
+
 
 class ChunkEmbedding(Base):
     __tablename__ = "chunk_embeddings"
@@ -180,7 +201,8 @@ class ChunkEmbedding(Base):
         #     then restart the app to recreate tables with the new dimension.
     )
     model: Mapped[str] = mapped_column(
-        String(100), nullable=False
+        String(100),
+        nullable=False,
         # Which embedding model produced this vector.
         # e.g. "text-embedding-3-small", "text-embedding-ada-002"
         # Storing this lets you re-embed with a new model later
