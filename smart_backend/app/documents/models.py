@@ -68,7 +68,7 @@ class Document(Base):
     )
     file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(
-        String(20),
+        String(50),
         nullable=False,
         default="processing",
         # Values: "processing" | "ready" | "failed"
