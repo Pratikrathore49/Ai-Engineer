@@ -83,15 +83,15 @@ class Document(Base):
         # nullable = True so old rows without content don't break.
         # task 17 (chunking) reads this column to split
     )
-    description: Mapped[str] = mapped_column(
-        Text,
-        nullable=True,  # nullable=True so existing rows are not affected
-        default=None,  # existing rows get NULL, which is fine
-        # WHY nullable=True for new columns?
-        # If you set nullable=False on a new column, PostgreSQL must put a value
-        # in every existing row. If there is no default, the migration fails.
-        # Always add new columns as nullable=True first. You can tighten it later.
-    )
+    # description: Mapped[str] = mapped_column(
+    #     Text,
+    #     nullable=True,  # nullable=True so existing rows are not affected
+    #     default=None,  # existing rows get NULL, which is fine
+    #     # WHY nullable=True for new columns?
+    #     # If you set nullable=False on a new column, PostgreSQL must put a value
+    #     # in every existing row. If there is no default, the migration fails.
+    #     # Always add new columns as nullable=True first. You can tighten it later.
+    # )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

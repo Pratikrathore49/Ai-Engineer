@@ -117,5 +117,6 @@ def downgrade():
 
 ## YOUR PROJECT'S MIGRATION CHAIN (update this as you add more)
 
-<base> -> 0c37d1dff07a  "initial schema"                     (checkpoint)
-       -> 21587c587f0d  "add description column to documents" (head)
+<base> -> 0c37d1dff07a  "initial schema"                              (checkpoint)
+       -> 21587c587f0d  "add description column to documents"
+       -> 5c074dc4fdff  "remove description column from documents"    (head)
