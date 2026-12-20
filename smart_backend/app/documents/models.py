@@ -71,6 +71,7 @@ class Document(Base):
         String(50),
         nullable=False,
         default="processing",
+        index=True
         # Values: "processing" | "ready" | "failed"
         # WHY a string and not an Enum?
         #   Simple strings are easier to extend later without a DB migration.
@@ -127,6 +128,7 @@ class DocumentChunk(Base):
         UUID(as_uuid=False),
         ForeignKey("documents.id", ondelete="CASCADE"),
         nullable=False,
+        index=True
         # WHY ForeignKey with ondelete="CASCADE"?
         #   Enforces referential integrity at the DATABASE level.
         #   If the parent Document is deleted, PostgreSQL automatically

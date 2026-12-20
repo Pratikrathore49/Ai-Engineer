@@ -290,6 +290,36 @@ goes inside upgrade() — DDL statements vs DML statements.
 
 ---
 
+### Q11. Why should you avoid making many model changes in one single migration?
+
+ANSWER:
+Alembic can technically detect and bundle multiple changes into one migration file.
+But if that migration fails halfway through, the database is in a broken
+half-migrated state. You cannot easily tell what ran and what did not.
+The professional rule is: one migration = one logical change.
+Small focused migrations are easy to read, easy to rollback individually
+with downgrade -1, and easy to understand six months later.
+The only exception is tightly coupled changes — for example, adding a
+foreign key column and its index together, because one is useless without the other.
+
+---
+
+### Q12. Why not add an index on every column to make all reads faster?
+
+ANSWER:
+Indexes make reads faster but writes slower. Every INSERT, UPDATE, and DELETE
+must update not just the table but every index on it too.
+The more indexes you have, the slower your write operations become.
+Indexes also consume disk space and memory.
+Additionally, indexes on low-cardinality columns — columns with very few
+unique values like a boolean or a status with 3 possible values — give
+little benefit because PostgreSQL still reads a large percentage of rows.
+The right approach: add indexes only on columns used in WHERE clauses,
+JOIN conditions, or ORDER BY, and only after measuring that those queries
+are actually slow.
+
+---
+
 ### Q10. What is a multiple heads situation and how do you fix it?
 
 ANSWER:
@@ -333,5 +363,6 @@ The chain becomes linear again:
 <base> -> 0c37d1dff07a  "initial schema"                                       (checkpoint)
        -> 21587c587f0d  "add description column to documents"
        -> 5c074dc4fdff  "remove description column from documents"
-       -> fc420c71530f  "increase status column length in documents"            (head)
+       -> fc420c71530f  "increase status column length in documents"
+       -> 72d54c9050ad  "add indexes on status and document_id"                (head)
 ```
