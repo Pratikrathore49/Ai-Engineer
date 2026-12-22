@@ -320,6 +320,48 @@ are actually slow.
 
 ---
 
+### Q13. What is the difference between unique=True on a column vs UniqueConstraint in __table_args__?
+
+ANSWER:
+unique=True on a column is a shortcut for a single-column unique constraint.
+SQLAlchemy generates it automatically with an auto-generated name like
+"documents_filename_key". Fine for quick prototyping.
+
+UniqueConstraint in __table_args__ gives you explicit control:
+  - You name it yourself following a convention (uq_tablename_columnname)
+  - You can span multiple columns in one constraint
+    e.g. UniqueConstraint('first_name', 'last_name') means the COMBINATION
+    must be unique, not each column individually
+  - Named constraints make downgrade migrations reliable — you always know
+    the exact name to pass to op.drop_constraint()
+
+In production always use UniqueConstraint with an explicit name.
+Auto-generated names make migrations fragile.
+
+---
+
+### Q14. Alembic refused to generate a new migration with "Target database is not up to date". What does this mean and how do you fix it?
+
+ANSWER:
+This means your database is not on the latest migration (head).
+You generated a migration but forgot to run alembic upgrade head to apply it.
+Alembic refuses to generate new migrations on top of an unapplied state
+because the autogenerate comparison would compare your models against an
+old schema and produce incorrect SQL.
+
+Fix: run alembic upgrade head to apply pending migrations, then run
+alembic revision --autogenerate again.
+
+The correct workflow every time:
+  1. Edit model
+  2. alembic revision --autogenerate -m "..."
+  3. Read the generated file carefully
+  4. alembic upgrade head
+  5. alembic current  (confirm it shows head)
+  6. Only then make the next change
+
+---
+
 ### Q10. What is a multiple heads situation and how do you fix it?
 
 ANSWER:
@@ -364,5 +406,6 @@ The chain becomes linear again:
        -> 21587c587f0d  "add description column to documents"
        -> 5c074dc4fdff  "remove description column from documents"
        -> fc420c71530f  "increase status column length in documents"
-       -> 72d54c9050ad  "add indexes on status and document_id"                (head)
+       -> 72d54c9050ad  "add indexes on status and document_id"
+       -> c420a0a93eac  "add unique constraint on document filename"            (head)
 ```

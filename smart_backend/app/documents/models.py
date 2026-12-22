@@ -32,7 +32,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from app.core.db import Base
 from app.documents.embedder import EMBEDDING_DIMENSIONS
 
@@ -71,7 +71,7 @@ class Document(Base):
         String(50),
         nullable=False,
         default="processing",
-        index=True
+        index=True,
         # Values: "processing" | "ready" | "failed"
         # WHY a string and not an Enum?
         #   Simple strings are easier to extend later without a DB migration.
@@ -106,6 +106,19 @@ class Document(Base):
     # WHY define relationships?
     #   So you can write  document.chunks  in Python and SQLAlchemy
     #   automatically fetches the related rows. No manual JOIN needed.
+    
+    tags:Mapped[list["DocumentTag"]] = relationship("DocumentTag",back_populates="document",cascade="all, delete-orphan")
+    
+    __table_args__ = (
+        UniqueConstraint("filename", name="uq_documents_filename"),
+        # name='uq_documents_filename' gives it an explicit name.
+        # WHY name it explicitly?
+        #   If you don't name it, PostgreSQL generates a random name like
+        #   'documents_filename_key'. When you need to drop it in a future
+        #   migration, you won't know what it's called.
+        #   Convention: uq_tablename_columnname
+    )
+
     chunks: Mapped[list["DocumentChunk"]] = relationship(
         "DocumentChunk",
         back_populates="document",
@@ -128,7 +141,7 @@ class DocumentChunk(Base):
         UUID(as_uuid=False),
         ForeignKey("documents.id", ondelete="CASCADE"),
         nullable=False,
-        index=True
+        index=True,
         # WHY ForeignKey with ondelete="CASCADE"?
         #   Enforces referential integrity at the DATABASE level.
         #   If the parent Document is deleted, PostgreSQL automatically
@@ -219,4 +232,41 @@ class ChunkEmbedding(Base):
     # Relationship back to the chunk
     chunk: Mapped["DocumentChunk"] = relationship(
         "DocumentChunk", back_populates="embedding"
+    )
+
+
+# ── Table 4: document_tags ─────────────────────────────────────────
+# ── Table 4: document_tags ─────────────────────────────────────────
+
+
+class DocumentTag(Base):
+    __tablename__ = "document_tags"
+
+    id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), primary_key=True, default=_uuid
+    )
+    document_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        # ForeignKey enforces that document_id must exist in documents.id
+        # ondelete="CASCADE" → if document is deleted, its tags are deleted too
+        # index=True → speeds up queries like "get all tags for this document"
+    )
+    tag: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        # Examples: "finance", "legal", "hr", "technical"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    # Relationship back to parent document
+    document: Mapped["Document"] = relationship(
+        "Document",
+        back_populates="tags",
     )

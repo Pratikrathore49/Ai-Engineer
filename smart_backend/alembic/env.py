@@ -41,6 +41,7 @@ from app.documents.models import (  # noqa: E402, F401
     ChunkEmbedding,
     Document,
     DocumentChunk,
+    DocumentTag
 )
 
 # ── 4. Standard Alembic config setup ─────────────────────────────────────────
