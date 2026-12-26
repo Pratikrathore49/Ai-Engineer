@@ -48,8 +48,18 @@ def run_migrations() -> None:
         #   missing ones. For adding a column to an existing table we need
         #   ALTER TABLE. "IF NOT EXISTS" makes it safe to run every startup.
         with engine.connect() as conn:
+            # Existing lightweight migration pattern (project style): additive, safe on rerun.
             conn.execute(text(
                 "ALTER TABLE documents ADD COLUMN IF NOT EXISTS content TEXT"
+            ))
+            # Ownership column for user-level access control.
+            # Nullable keeps old rows valid; new uploads populate owner_id.
+            conn.execute(text(
+                "ALTER TABLE documents ADD COLUMN IF NOT EXISTS owner_id UUID"
+            ))
+            # Index speeds up owner-scoped listing/search filters.
+            conn.execute(text(
+                "CREATE INDEX IF NOT EXISTS ix_documents_owner_id ON documents(owner_id)"
             ))
             conn.commit()
         logger.info(

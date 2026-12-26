@@ -82,13 +82,39 @@ def create_conversation() -> str:
 
 
 def _conversation_exists(conversation_id: str) -> bool:
-    """
-    ,Return True if this conversation was ever created.
-        Checks both the meta marker and the message list.
-    """
+    """Return True if this conversation was ever created."""
     meta_key = f"conversation_meta:{conversation_id}"
     msg_key = _make_conversation_key(conversation_id)
     return bool(redis_client.exists(meta_key) or redis_client.exists(msg_key))
+
+
+def _get_conversation_owner(conversation_id: str) -> str | None:
+    """Read owner_id from meta (supports old 'created' string format for compatibility)."""
+    raw = redis_client.get(f"conversation_meta:{conversation_id}")
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            return data.get("owner_id")
+    except Exception:
+        # Old format was plain string "created"
+        return None
+    return None
+
+
+def assert_conversation_access(conversation_id: str, user: dict | None) -> None:
+    """
+    Enforce conversation ownership.
+    - Admin/legacy-admin can access all.
+    - Normal users can access only conversations they own.
+    - Conversations without owner (old data) are denied to normal users for safety.
+    """
+    if not user or user.get("role") == "admin":
+        return
+    owner_id = _get_conversation_owner(conversation_id)
+    if owner_id != user.get("id"):
+        raise KeyError(conversation_id)
 
 
 def get_conversation(conversation_id: str) -> list[dict[str, str]]:

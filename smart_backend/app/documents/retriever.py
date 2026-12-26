@@ -57,6 +57,7 @@ def retrieve_chunks(
     document_id: str | None = None,
     top_k: int = 5,
     similarity_threshold: float = 0.3,
+    owner_id: str | None = None,
 ) -> list[RetrievedChunk]:
     """
     Find the most semantically relevant chunks for a query.
@@ -116,9 +117,17 @@ def retrieve_chunks(
     }
 
     if document_id:
-        document_filter = "AND d.id = :document_id"
+        document_filter += " AND d.id = :document_id"
         params["document_id"] = document_id
         logger.debug("Filtering by document_id=%s", document_id)
+
+    # Ownership filter for user-level security.
+    # WHY:
+    # - Prevents semantic search from returning chunks from other users' documents.
+    # - Admin can pass owner_id=None to search across all documents.
+    if owner_id:
+        document_filter += " AND d.owner_id = :owner_id"
+        params["owner_id"] = owner_id
 
     sql = text(f"""
         SELECT

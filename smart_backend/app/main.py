@@ -12,7 +12,7 @@ load_dotenv(override=True)
 from app.core.logger import setup_logging
 
 setup_logging()
-
+import os
 import logging
 
 logger = logging.getLogger(__name__)
@@ -23,6 +23,8 @@ import redis
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi import HTTPException
+from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.exception_handlers import (
     http_exception_handler,
@@ -34,10 +36,9 @@ from app.core.db import verify_db_connection
 from app.migrations import run_migrations
 from app.documents.routes import router as documents_router
 from app.rag.routes import router as rag_router
-from fastapi.middleware.cors import CORSMiddleware
-
 from app.core.redis_client import verify_redis_connection
 from app.chat.routes import router
+from app.auth.routes import router as auth_router
 
 
 @asynccontextmanager
@@ -72,17 +73,31 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-from fastapi.middleware.cors import CORSMiddleware
+# HTTPS / deployment hardening (production):
+# - Enable ENFORCE_HTTPS=true behind HTTPS termination/proxy to redirect http->https.
+# - Set TRUSTED_HOSTS to your domain list to block Host-header attacks.
+# - In local development keep these off to avoid breaking http://localhost.
+if os.getenv("ENFORCE_HTTPS", "false").lower() == "true":
+    app.add_middleware(HTTPSRedirectMiddleware)
+_trusted_hosts = [h.strip() for h in os.getenv("TRUSTED_HOSTS", "").split(",") if h.strip()]
+if _trusted_hosts:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=_trusted_hosts)
 
+
+from fastapi.middleware.cors import CORSMiddleware
+import os
+
+# CORS for cookie-based auth:
+# - allow_credentials=True is required so browser can send/receive HttpOnly JWT cookies.
+# - When credentials are enabled, origins must be explicit (not '*').
+# - Use ALLOWED_ORIGINS env in production (comma-separated HTTPS origins).
+_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-    ],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*"],  # allow Content-Type; cookie auth doesn't need custom auth header
 )
 
 
@@ -102,6 +117,7 @@ def health():
     return health_check()
 
 
+app.include_router(auth_router)
 app.include_router(router)
 app.include_router(rag_router)
 app.include_router(documents_router)

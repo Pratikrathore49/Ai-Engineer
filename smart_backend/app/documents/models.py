@@ -58,6 +58,16 @@ class Document(Base):
         #   as_uuid=False → store as string, not Python UUID object,
         #   so json serialization works without extra steps.
     )
+    # Owner link for user-level authorization (RBAC/ownership enforcement).
+    # WHY nullable=True:
+    # - Keeps backward compatibility with old rows created before auth existed.
+    # - New uploads will set owner_id from the authenticated JWT user.
+    owner_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     file_type: Mapped[str] = mapped_column(
         String(10),

@@ -10,8 +10,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from openai import OpenAIError
 from sqlalchemy.orm import Session
 
-from app.core.auth import verify_api_key
+from app.auth.deps import get_current_user
 from app.core.db import get_db
+from app.core.rate_limiter import rate_limit
 from app.rag.pipeline import ask
 from app.rag.schemas import RAGRequest, RAGResponse
 
@@ -20,7 +21,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/rag",
     tags=["rag"],
-    dependencies=[Depends(verify_api_key)],
+    # JWT cookie auth (primary) + legacy X-API-Key fallback + Redis rate limiting.
+    dependencies=[Depends(get_current_user), Depends(rate_limit)],
 )
 
 
@@ -28,6 +30,7 @@ router = APIRouter(
 def rag_ask(
     request: RAGRequest,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """
     Full RAG pipeline — retrieve relevant document chunks,
@@ -44,12 +47,22 @@ def rag_ask(
     )
 
     try:
+        # If user targets a specific document, verify ownership first (prevents IDOR).
+        if request.document_id:
+            from app.documents.models import Document
+            q = db.query(Document).filter(Document.id == request.document_id)
+            if current_user.get("role") != "admin":
+                q = q.filter(Document.owner_id == current_user.get("id"))
+            if not q.first():
+                raise HTTPException(status_code=404, detail="Document not found.")
+
         return ask(
             question=request.question,
             db=db,
             document_id=request.document_id,
             conversation_id=request.conversation_id,
             top_k=request.top_k,
+            current_user=current_user,
         )
 
     except OpenAIError as exc:

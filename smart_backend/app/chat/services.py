@@ -11,9 +11,16 @@ from app.chat.tools import execute_tool
 logger = logging.getLogger(__name__)
 
 
-def generate_reply(request: ChatRequest) -> ChatResponse:
+def generate_reply(request: ChatRequest, current_user: dict | None = None) -> ChatResponse:
     # 1. Get or create conversation
-    conversation_id = request.conversation_id or create_conversation()
+    # If continuing an existing conversation, enforce ownership before reading/writing history.
+    if request.conversation_id:
+        from app.core.conversations import assert_conversation_access
+        assert_conversation_access(request.conversation_id, current_user)
+        conversation_id = request.conversation_id
+    else:
+        owner_id = current_user.get("id") if current_user and not current_user.get("is_legacy") else None
+        conversation_id = create_conversation(owner_id=owner_id)
     message_preview = request.message[:50]
 
     logger.info(
@@ -127,8 +134,14 @@ def generate_reply(request: ChatRequest) -> ChatResponse:
     return chat_response
 
 
-def stream_reply(request: ChatRequest):
-    conversation_id = request.conversation_id or create_conversation()
+def stream_reply(request: ChatRequest, current_user: dict | None = None):
+    if request.conversation_id:
+        from app.core.conversations import assert_conversation_access
+        assert_conversation_access(request.conversation_id, current_user)
+        conversation_id = request.conversation_id
+    else:
+        owner_id = current_user.get("id") if current_user and not current_user.get("is_legacy") else None
+        conversation_id = create_conversation(owner_id=owner_id)
     message_preview = request.message[:50]
 
     logger.info(

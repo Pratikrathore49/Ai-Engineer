@@ -102,6 +102,7 @@ def ask(
     document_id: str | None = None,
     conversation_id: str | None = None,
     top_k: int = 5,
+    current_user: dict | None = None,
 ) -> RAGResponse:
     """
     Full RAG pipeline — retrieve relevant chunks, build grounded
@@ -127,15 +128,31 @@ def ask(
     # We always save the Q&A to Redis so follow-up questions work.
     # If the user passes a conversation_id we append to that conversation.
     # If not, we create a new one.
-    conv_id = conversation_id or create_conversation()
+    # Ownership-safe conversation handling:
+    # - existing conversation: verify owner before reading/writing
+    # - new conversation: bind owner_id to current user (unless legacy key context)
+    if conversation_id:
+        from app.core.conversations import assert_conversation_access
+        assert_conversation_access(conversation_id, current_user)
+        conv_id = conversation_id
+    else:
+        owner_id = current_user.get("id") if current_user and not current_user.get("is_legacy") else None
+        conv_id = create_conversation(owner_id=owner_id)
     logger.debug("Using conversation_id=%s", conv_id)
 
     # ── Step 2: Retrieve relevant chunks from pgvector ────────────
+    # Ownership-aware retrieval:
+    # - normal users only retrieve chunks from their own documents
+    # - admin (or legacy admin context) can retrieve across all docs
+    owner_id = None
+    if current_user and current_user.get("role") != "admin":
+        owner_id = current_user.get("id")
     chunks = retrieve_chunks(
         query=question,
         db=db,
         document_id=document_id,
         top_k=top_k,
+        owner_id=owner_id,
     )
 
     # ── Step 3: Handle no results — don't call the LLM ────────────

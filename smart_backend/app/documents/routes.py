@@ -17,8 +17,9 @@ from sqlalchemy import text
 
 from fastapi import BackgroundTasks
 from app.documents.indexer import index_document
-from app.core.auth import verify_api_key
+from app.auth.deps import get_current_user
 from app.core.db import get_db
+from app.core.rate_limiter import rate_limit
 from app.documents.processor import extract_text
 from app.documents.schemas import (
     DocumentDetail,
@@ -37,7 +38,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/documents",
     tags=["documents"],
-    dependencies=[Depends(verify_api_key)],
+    # SECURITY:
+    # - get_current_user enforces JWT cookie auth (primary) or legacy X-API-Key fallback.
+    # - rate_limit protects endpoints from abuse using Redis-backed counters.
+    dependencies=[Depends(get_current_user), Depends(rate_limit)],
 )
 
 MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -54,11 +58,40 @@ def _get_extension(filename: str) -> str:
 # ── POST /documents/upload ─────────────────────────────────────────
 
 
+def _is_admin(user: dict) -> bool:
+    # RBAC helper: admins can access all documents (support/moderation use-case).
+    return user.get("role") == "admin"
+
+
+def _owner_filter_query(query, user: dict):
+    # Ownership enforcement:
+    # - normal users only see their own rows
+    # - admins can see all rows
+    # - legacy rows with NULL owner_id are only visible to admins
+    if _is_admin(user):
+        return query
+    return query.filter(Document.owner_id == user["id"])
+
+
+def _get_owned_document_or_404(document_id: str, db: Session, user: dict) -> Document:
+    # Centralized ownership check prevents IDOR (insecure direct object reference).
+    query = db.query(Document)
+    # Ownership filter ensures users only list their own documents.
+    query = _owner_filter_query(query, current_user).filter(Document.id == document_id)
+    query = _owner_filter_query(query, user)
+    document = query.first()
+    if not document:
+        # Return 404 (not 403) to avoid leaking whether another user's doc exists.
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return document
+
+
 @router.post("/upload", response_model=DocumentUploadResponse, status_code=201)
 async def upload_document(
     file: UploadFile,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """
     Accept a file upload, extract text, save metadata to PostgreSQL.
@@ -114,8 +147,10 @@ async def upload_document(
     )
 
     # 4. Save Document row
+    # We store owner_id so every future read/delete/search can enforce ownership.
     document = Document(
         id=str(uuid.uuid4()),
+        owner_id=current_user["id"] if not current_user.get("is_legacy") else None,
         filename=file.filename,
         file_type=ext,
         file_size_bytes=file_size,
@@ -157,6 +192,7 @@ def list_documents(
     file_type: str | None = None,
     search: str | None = None,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """Return all documents ordered by newest first."""
     logger.info("Fetching documents | page=%s | limit=%s", page, limit)
@@ -228,7 +264,11 @@ def list_documents(
 
 
 @router.post("/search", response_model=SearchResponse)
-def search_documents(request: SearchRequest, db: Session = Depends(get_db)):
+def search_documents(
+    request: SearchRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     logger.info(
         "Search request | query_preview='%s' | document_id=%s | top_k=%d",
         request.query[:50],
@@ -236,11 +276,16 @@ def search_documents(request: SearchRequest, db: Session = Depends(get_db)):
         request.top_k,
     )
 
+    # If a specific document_id is requested, verify ownership before searching.
+    if request.document_id:
+        _get_owned_document_or_404(request.document_id, db, current_user)
+
     results = retrieve_chunks(
         query=request.query,
         db=db,
         document_id=request.document_id,
         top_k=request.top_k,
+        owner_id=None if _is_admin(current_user) else current_user["id"],
     )
 
     return SearchResponse(
@@ -254,12 +299,9 @@ def search_documents(request: SearchRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/{document_id}", response_model=DocumentDetail)
-def get_document(document_id: str, db: Session = Depends(get_db)):
-    """Return details for one document including chunk count."""
-    document = db.query(Document).filter(Document.id == document_id).first()
-
-    if not document:
-        raise HTTPException(status_code=404, detail="Document not found.")
+def get_document(document_id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    """Return details for one document including chunk count (owner/admin only)."""
+    document = _get_owned_document_or_404(document_id, db, current_user)
 
     chunk_count = (
         db.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).count()
@@ -280,28 +322,11 @@ def get_document(document_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/{document_id}", status_code=200, response_model=DocumentDelete)
-def delete_document(document_id: str, db: Session = Depends(get_db)):
-    # for learning purpose we write query in both ways
-    # document = db.query(Document).filter(Document.id == document_id).first()
-    document = (
-        db.execute(
-            text("""SELECT filename FROM documents WHERE id = :document_id"""),
-            {"document_id": document_id},
-        )
-        .mappings()
-        .first()
-    )
-
-    if not document:
-        raise HTTPException(status_code=404, detail="Document not found")
-
-    # filename = document.filename
-    # db.delete(document)
-    filename = document["filename"]
-    db.execute(
-        text("""DELETE FROM documents WHERE id = :document_id"""),
-        {"document_id": document_id},
-    )
+def delete_document(document_id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    # Ownership check first (prevents deleting another user's document by ID).
+    document = _get_owned_document_or_404(document_id, db, current_user)
+    filename = document.filename
+    db.delete(document)  # ORM delete keeps behavior clear; cascades remove chunks/embeddings
     db.commit()
     return DocumentDelete(
         filename=filename,
@@ -311,13 +336,10 @@ def delete_document(document_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{document_id}/chunks", status_code=200, response_model=list[ChunkItem])
-def get_document_chunks(document_id: str, db: Session = Depends(get_db)):
-    """This Endpoint provide way to know the actual chunks"""
+def get_document_chunks(document_id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    """Return chunks for a document only if the current user owns it (or is admin)."""
     try:
-        document = db.query(Document).filter(Document.id == document_id).first()
-
-        if not document:
-            raise HTTPException(status_code=404, detail="Document not found")
+        _get_owned_document_or_404(document_id, db, current_user)
 
         chunks = (
             db.query(DocumentChunk)
