@@ -39,7 +39,22 @@
             ],
             "@infrastructure/*": [
                 "./src/infrastructure/*"
-            ]
+            ],
+            "@auth/*": [
+                "./src/modules/auth/*"
+            ],
+            "@chat/*": [
+                "./src/modules/chat/*"
+            ],
+            "@dashboard/*": [
+                "./src/modules/dashboard/*"
+            ],
+            "@documents/*": [
+                "./src/modules/documents/*"
+            ],
+            "@search/*": [
+                "./src/modules/search/*"
+            ],
         }
     },
     "include": [
