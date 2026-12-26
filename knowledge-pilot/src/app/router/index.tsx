@@ -1,27 +1,45 @@
 // src/app/router/index.tsx
-// Defines all routes and wraps every page in the Layout.
-// WHY separate from App.tsx?
-//   App.tsx only sets up BrowserRouter context.
-//   This file handles route definitions.
-//   Clean separation — if you add auth guards later,
-//   you add them here without touching App.tsx.
+// Defines app routes.
+// Public routes: /login, /register
+// Protected routes: everything inside Layout (dashboard/docs/search)
 
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { Dashboard } from '@/modules/dashboard'
 import { Layout } from '@/shared/components/layout/Layout'
 import { DocumentDetail, DocumentList } from '@/modules/documents'
 import { SearchPage } from '@/modules/search'
+import { ProtectedRoute } from './ProtectedRoute'
+import { LoginPage } from '@/modules/auth/pages/LoginPage'
+import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
+import { SettingsPage } from '@/modules/auth/pages/SettingsPage'
+import { useAuth } from '@/modules/auth/context/AuthContext'
 
 export function AppRouter() {
-    return (
-        <Routes>
-            <Route path="/" element={<Layout />}>
-                {/* All pages render inside Layout's <Outlet /> */}
-                <Route index element={<Dashboard />} />
-                <Route path="documents" element={<DocumentList />} />
-                <Route path="documents/:id" element={<DocumentDetail />} />
-                <Route path="search" element={<SearchPage />} />
-            </Route>
-        </Routes>
-    )
+  const { isAuthenticated } = useAuth()
+
+  return (
+    <Routes>
+      {/* Public auth pages */}
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route path="/register" element={isAuthenticated ? <Navigate to="/" replace /> : <RegisterPage />} />
+
+      {/* Protected app pages */}
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="documents" element={<DocumentList />} />
+        <Route path="documents/:id" element={<DocumentDetail />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
 }

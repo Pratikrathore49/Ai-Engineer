@@ -1,5 +1,6 @@
-import { LayoutDashboard, Search, Settings, Files, Sparkles } from 'lucide-react'
+import { LayoutDashboard, Search, Settings, Files, Sparkles, LogOut } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '@/modules/auth/context/AuthContext'
 
 const NAV_ITEMS = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -8,6 +9,7 @@ const NAV_ITEMS = [
 ]
 
 export function Sidebar() {
+  const { user, logout } = useAuth()
   return (
     // Sidebar uses semantic tokens so it adapts to light/dark without per-component color rewrites.
     <aside className="w-64 min-w-[256px] h-screen bg-surface/70 backdrop-blur-xl border-r border-border flex flex-col overflow-hidden">
@@ -59,9 +61,21 @@ export function Sidebar() {
 
       <div className="mt-auto p-4 border-t border-border space-y-3">
         <div className="rounded-xl border border-border bg-surface-muted/80 p-3">
-          <p className="text-xs font-medium text-text-primary">Your AI knowledge hub</p>
-          <p className="text-[11px] text-text-muted mt-1 leading-relaxed">Upload documents and chat with them in real time.</p>
+          <p className="text-xs font-medium text-text-primary">{user?.full_name || user?.email || 'Signed in user'}</p>
+          <p className="text-[11px] text-text-muted mt-1 leading-relaxed">
+            Role: <span className="uppercase">{user?.role || 'user'}</span> • Your documents are private to your account.
+          </p>
         </div>
+        <button
+          onClick={() => void logout()}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 group text-text-muted hover:bg-surface-muted hover:text-text-primary border border-transparent"
+          title="Logout"
+        >
+          <span className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted group-hover:text-text-primary">
+            <LogOut size={16} />
+          </span>
+          <span className="font-medium">Logout</span>
+        </button>
         <NavLink
           to="/settings"
           className={({ isActive }) =>
