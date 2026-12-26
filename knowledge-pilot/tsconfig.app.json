@@ -28,29 +28,17 @@
             "@/*": [
                 "./src/*"
             ],
-            "@lib/*": [
-                "./src/lib/*"
+            "@app/*": [
+                "./src/app/*"
             ],
-            "@types/*": [
-                "./src/types/*"
+            "@modules/*": [
+                "./src/modules/*"
             ],
-            "@components/*": [
-                "./src/components/*"
-            ],
-            "@pages/*": [
-                "./src/pages/*"
-            ],
-            "@hooks/*": [
-                "./src/hooks/*"
-            ],
-            "@utils/*": [
-                "./src/utils/*"
-            ],
-            "@shared/*":[
+            "@shared/*": [
                 "./src/shared/*"
             ],
-            "@modules/*":[
-                "./src/modules/*"
+            "@infrastructure/*": [
+                "./src/infrastructure/*"
             ]
         }
     },

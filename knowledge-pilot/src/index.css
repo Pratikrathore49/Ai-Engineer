@@ -1,7 +1,0 @@
-﻿@import "./styles/globals.css";
-
-/*
-  Legacy entry stylesheet.
-  The app's active entry imports styles/globals.css directly, but we keep this file
-  as a thin forwarder so any remaining imports use the same centralized theme tokens.
-*/
