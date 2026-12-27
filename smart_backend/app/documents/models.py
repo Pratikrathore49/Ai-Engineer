@@ -62,21 +62,16 @@ class Document(Base):
     # WHY nullable=True:
     # - Keeps backward compatibility with old rows created before auth existed.
     # - New uploads will set owner_id from the authenticated JWT user.
-    
-    
-    
-    # commented out for some time below 
-    
+
+    # commented out for some time below
+
     # owner_id: Mapped[str | None] = mapped_column(
     #     UUID(as_uuid=False),
     #     ForeignKey("users.id", ondelete="CASCADE"),
     #     nullable=True,
     #     index=True,
     # )
-    
-    
-    
-    
+
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     file_type: Mapped[str] = mapped_column(
         String(10),
@@ -96,9 +91,10 @@ class Document(Base):
         #   Simple strings are easier to extend later without a DB migration.
         #   For strict validation use Python Enum in the service layer.
     )
+    # Now this column is required — every document must have content
     content: Mapped[str] = mapped_column(
         Text,
-        nullable=True,
+        nullable=False,
         # Stores the full extracted text of the document.
         # nullable = True so old rows without content don't break.
         # task 17 (chunking) reads this column to split
@@ -125,9 +121,9 @@ class Document(Base):
     # WHY define relationships?
     #   So you can write  document.chunks  in Python and SQLAlchemy
     #   automatically fetches the related rows. No manual JOIN needed.
-    
+
     tags:Mapped[list["DocumentTag"]] = relationship("DocumentTag",back_populates="document",cascade="all, delete-orphan")
-    
+
     __table_args__ = (
         UniqueConstraint("filename", name="uq_documents_filename"),
         # name='uq_documents_filename' gives it an explicit name.
