@@ -362,6 +362,52 @@ The correct workflow every time:
 
 ---
 
+### Q15. What is the difference between defining a foreign key in SQLAlchemy vs at the database level?
+
+ANSWER:
+Defining a foreign key in SQLAlchemy (via ForeignKey in the model) tells
+SQLAlchemy about the relationship for ORM purposes — it enables joins,
+lazy loading, and cascading in Python code.
+
+Defining it at the database level (via the actual migration applying
+ALTER TABLE ADD CONSTRAINT FOREIGN KEY) enforces referential integrity
+in PostgreSQL itself — the database prevents orphaned rows and handles
+ondelete CASCADE at the database level.
+
+You can have one without the other:
+  - SQLAlchemy ForeignKey only → relationships work in Python but database
+    has no protection. You can insert invalid foreign keys via raw SQL.
+  - Database FK only → database enforces integrity but SQLAlchemy doesn't
+    know about the relationship and cannot do automatic joins or cascades.
+
+Best practice: always use both together. Define ForeignKey in your model
+and let Alembic generate the database constraint automatically.
+
+---
+
+### Q16. You tried to add a unique constraint but the migration failed with "duplicate key value violates unique constraint". What happened and how do you fix it?
+
+ANSWER:
+The table already has duplicate values in the column you're trying to make
+unique. PostgreSQL refuses to create a unique constraint on data that
+violates that constraint.
+
+This is a common production scenario. The fix is a two-step process:
+
+Step 1: Write a DATA migration to clean duplicates.
+  Example: DELETE FROM documents WHERE id NOT IN (
+    SELECT DISTINCT ON (filename) id FROM documents
+    ORDER BY filename, created_at DESC
+  );
+
+Step 2: Then apply the SCHEMA migration that adds the unique constraint.
+
+The lesson: always check your data before adding constraints.
+Constraints validate data quality — if the constraint fails, your data
+has quality issues that need fixing first.
+
+---
+
 ### Q10. What is a multiple heads situation and how do you fix it?
 
 ANSWER:
@@ -407,5 +453,6 @@ The chain becomes linear again:
        -> 5c074dc4fdff  "remove description column from documents"
        -> fc420c71530f  "increase status column length in documents"
        -> 72d54c9050ad  "add indexes on status and document_id"
-       -> c420a0a93eac  "add unique constraint on document filename"            (head)
+       -> c420a0a93eac  "add unique constraint on document filename"
+       -> ae16776c5715  "add document_tags table with foreign key"             (head)
 ```
