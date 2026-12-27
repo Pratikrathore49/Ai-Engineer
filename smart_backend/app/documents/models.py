@@ -73,6 +73,13 @@ class Document(Base):
     # )
 
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_extension: Mapped[str] = mapped_column(
+        String(10),
+        nullable=True,  # nullable=True because existing rows don't have it yet
+        # Stores just the extension: "pdf", "txt", "docx", "md"
+        # Allows fast filtering like: WHERE file_extension = 'pdf'
+    )
+
     file_type: Mapped[str] = mapped_column(
         String(10),
         nullable=False,
@@ -122,7 +129,9 @@ class Document(Base):
     #   So you can write  document.chunks  in Python and SQLAlchemy
     #   automatically fetches the related rows. No manual JOIN needed.
 
-    tags:Mapped[list["DocumentTag"]] = relationship("DocumentTag",back_populates="document",cascade="all, delete-orphan")
+    tags: Mapped[list["DocumentTag"]] = relationship(
+        "DocumentTag", back_populates="document", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         UniqueConstraint("filename", name="uq_documents_filename"),

@@ -449,6 +449,40 @@ Example: backfill NULL values, then add NOT NULL constraint.
 
 ---
 
+### Q19. You need to populate a new column by computing values from other columns on a table with 10 million rows. Would you use Python or raw SQL? Why?
+
+ANSWER:
+Always use raw SQL in the migration, never Python loops.
+
+Python approach (WRONG):
+  for row in session.query(Table).all():
+      row.new_col = compute_value(row.old_col)
+  session.commit()
+
+Problems:
+  - Loads all 10 million rows into memory → crashes or swaps
+  - Thousands of individual UPDATE statements → extremely slow
+  - Holds transaction open for hours → locks the entire table
+  - Times out before completion
+
+SQL approach (CORRECT):
+  op.execute("""
+      UPDATE table
+      SET new_col = LOWER(SPLIT_PART(old_col, '.', -1))
+      WHERE new_col IS NULL
+  """)
+
+Benefits:
+  - PostgreSQL processes rows in batches internally
+  - Single statement, optimized execution plan
+  - Completes in seconds to minutes even on huge tables
+  - Minimal memory usage
+
+Golden rule: for bulk updates, always write SQL. Only use Python for
+complex business logic that SQL cannot express easily.
+
+---
+
 ### Q10. What is a multiple heads situation and how do you fix it?
 
 ANSWER:
@@ -495,7 +529,9 @@ The chain becomes linear again:
        -> fc420c71530f  "increase status column length in documents"
        -> 72d54c9050ad  "add indexes on status and document_id"
        -> c420a0a93eac  "add unique constraint on document filename"
-       -> ae16776c5715  "add document_tags table with foreign key"
+       -> 954d8e059cc0  "add document_tags table with foreign key"
        -> 7160e6f2a129  "backfill null content in documents"
-       -> 4da05df29b16  "make content column not null in documents"            (head)
+       -> 4da05df29b16  "make content column not null in documents"
+       -> 6aca1c503ee1  "add file_extension column to documents"
+       -> 83fa2529015e  "populate file_extension from filename"                (head)
 ```
