@@ -75,9 +75,8 @@ def _owner_filter_query(query, user: dict):
 
 def _get_owned_document_or_404(document_id: str, db: Session, user: dict) -> Document:
     # Centralized ownership check prevents IDOR (insecure direct object reference).
-    query = db.query(Document)
+    query = db.query(Document).filter(Document.id == document_id)
     # Ownership filter ensures users only list their own documents.
-    query = _owner_filter_query(query, current_user).filter(Document.id == document_id)
     query = _owner_filter_query(query, user)
     document = query.first()
     if not document:

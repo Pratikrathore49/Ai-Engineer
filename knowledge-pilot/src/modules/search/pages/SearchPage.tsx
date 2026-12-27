@@ -1,48 +1,119 @@
-import { Search, Sparkles, MessageSquareText } from 'lucide-react'
+// src/modules/search/pages/SearchPage.tsx
+import { AlertCircle, Loader2, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { useSearch } from '../hooks/useSearch'
+import { DocumentFilter } from '../components/DocumentFilter'
+import { ResultList } from '../components/ResultList'
+import { SearchEmptyState } from '../components/SearchEmptyState'
+import { SearchInput } from '../components/SearchInput'
 
 function SearchPage() {
+  const [showOptions, setShowOptions] = useState(false)
+
+  const {
+    query,
+    setQuery,
+    submittedQuery,
+    topK,
+    setTopK,
+    documentId,
+    setDocumentId,
+    readyDocs,
+    submit,
+    results,
+    hasSearched,
+    isSearching,
+    isError,
+    noResults,
+  } = useSearch()
+
   return (
-    // Semantic tokens keep this page visually aligned with the selected app theme.
-    <div className="space-y-5">
+    <div className="max-w-3xl space-y-4">
+      {/* Header */}
       <div>
         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface-muted border border-border text-text-secondary text-[11px] mb-3">
           <Sparkles size={12} className="text-brand" />
           Semantic discovery
         </div>
         <h1 className="text-2xl font-semibold text-text-primary tracking-tight">Search</h1>
-        <p className="text-text-muted text-sm mt-1.5 max-w-2xl">
-          Find the most relevant information across your uploaded documents. Semantic search UI is being wired up next.
+        <p className="text-text-muted text-sm mt-1.5">
+          Find information across your documents by meaning, not just keywords.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface/80 p-4">
-        <div className="flex items-center gap-3 bg-app-bg-muted border border-border rounded-xl px-4 py-3">
-          <Search size={17} className="text-text-muted" />
-          <input
-            type="text"
-            placeholder="Ask anything about your documents..."
-            disabled
-            className="flex-1 bg-transparent text-sm text-text-primary placeholder-text-muted outline-none disabled:cursor-not-allowed"
-          />
-          <span className="text-[11px] text-text-muted border border-border rounded-md px-2 py-1">Coming soon</span>
-        </div>
+      {/* Search input */}
+      <SearchInput
+        value={query}
+        isSearching={isSearching}
+        onChange={setQuery}
+        onSubmit={submit}
+      />
+
+      {/* Options toggle row */}
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => setShowOptions(v => !v)}
+          className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors"
+        >
+          <SlidersHorizontal size={12} />
+          {showOptions ? 'Hide options' : 'Search options'}
+        </button>
+        {hasSearched && !isSearching && (
+          <p className="text-xs text-text-muted">
+            {results.length} result{results.length !== 1 ? 's' : ''} for "{submittedQuery}"
+          </p>
+        )}
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface/80 p-8">
-        <div className="max-w-lg mx-auto text-center">
-          <div className="w-14 h-14 rounded-2xl bg-surface-muted border border-border flex items-center justify-center mx-auto mb-4">
-            <Search size={24} className="text-text-muted" />
-          </div>
-          <p className="text-base font-medium text-text-primary">Semantic search is on the way</p>
-          <p className="text-sm text-text-muted mt-2 leading-relaxed">
-            In the meantime, use the Document Assistant panel on the right to ask questions. It already retrieves relevant chunks and returns grounded answers with sources.
-          </p>
-          <div className="mt-5 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-soft border border-brand/20 text-brand text-xs">
-            <MessageSquareText size={14} />
-            Try the chat panel for instant answers
-          </div>
+      {/* Options panel */}
+      {showOptions && (
+        <DocumentFilter
+          value={documentId}
+          docs={readyDocs}
+          topK={topK}
+          onChange={setDocumentId}
+          onTopKChange={setTopK}
+        />
+      )}
+
+      {/* Loading */}
+      {isSearching && (
+        <div className="flex flex-col items-center justify-center py-20 gap-3">
+          <Loader2 size={22} className="animate-spin text-brand" />
+          <p className="text-sm text-text-muted">Searching your documents…</p>
         </div>
-      </div>
+      )}
+
+      {/* Error */}
+      {isError && !isSearching && (
+        <div className="flex items-center gap-2 px-4 py-3 bg-danger-soft border border-danger/20 rounded-2xl">
+          <AlertCircle size={15} className="text-danger shrink-0" />
+          <p className="text-sm text-danger">Search failed. Make sure your documents are indexed and try again.</p>
+        </div>
+      )}
+
+      {/* No results */}
+      {noResults && !isError && (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="w-14 h-14 bg-surface border border-border rounded-full flex items-center justify-center mb-4">
+            <Search size={22} className="text-text-muted" />
+          </div>
+          <p className="text-sm font-medium text-text-primary">No results found</p>
+          <p className="text-xs text-text-muted mt-1.5 max-w-xs">
+            Try rephrasing your query or uploading documents that contain relevant information.
+          </p>
+        </div>
+      )}
+
+      {/* Results */}
+      {!isSearching && results.length > 0 && (
+        <ResultList results={results} />
+      )}
+
+      {/* Intro state — before any search */}
+      {!hasSearched && !isSearching && (
+        <SearchEmptyState hasReadyDocs={readyDocs.length > 0} />
+      )}
     </div>
   )
 }

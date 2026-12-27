@@ -1,4 +1,5 @@
 // src/modules/search/index.ts
-// Public API for the search module.
-
 export { default as SearchPage } from './pages/SearchPage'
+export { useSearch } from './hooks/useSearch'
+export { searchDocuments, listReadyDocuments } from './services/searchService'
+export type { SearchRequest, SearchResponse, RetrievedChunk } from './types'
