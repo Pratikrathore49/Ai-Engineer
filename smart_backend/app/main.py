@@ -33,7 +33,7 @@ from app.core.exception_handlers import (
 )
 from app.core.health import health_check
 from app.core.db import verify_db_connection
-from app.migrations import run_migrations
+from app.alembic_runner import run_alembic_migrations
 from app.documents.routes import router as documents_router
 from app.rag.routes import router as rag_router
 from app.core.redis_client import verify_redis_connection
@@ -59,7 +59,9 @@ async def lifespan(app: FastAPI):
         )
         raise
 
-    run_migrations()
+    # Run Alembic migrations before accepting requests
+    # This ensures the database schema is always up to date
+    run_alembic_migrations()
 
     logger.info("Smart Reply API v2 started | backend=Redis+Postgresql | ready")
     yield
@@ -79,7 +81,9 @@ app = FastAPI(
 # - In local development keep these off to avoid breaking http://localhost.
 if os.getenv("ENFORCE_HTTPS", "false").lower() == "true":
     app.add_middleware(HTTPSRedirectMiddleware)
-_trusted_hosts = [h.strip() for h in os.getenv("TRUSTED_HOSTS", "").split(",") if h.strip()]
+_trusted_hosts = [
+    h.strip() for h in os.getenv("TRUSTED_HOSTS", "").split(",") if h.strip()
+]
 if _trusted_hosts:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=_trusted_hosts)
 
@@ -91,13 +95,21 @@ import os
 # - allow_credentials=True is required so browser can send/receive HttpOnly JWT cookies.
 # - When credentials are enabled, origins must be explicit (not '*').
 # - Use ALLOWED_ORIGINS env in production (comma-separated HTTPS origins).
-_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174").split(",") if o.strip()]
+_allowed_origins = [
+    o.strip()
+    for o in os.getenv(
+        "ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174"
+    ).split(",")
+    if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],  # allow Content-Type; cookie auth doesn't need custom auth header
+    allow_headers=[
+        "*"
+    ],  # allow Content-Type; cookie auth doesn't need custom auth header
 )
 
 
