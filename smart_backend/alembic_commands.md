@@ -532,6 +532,9 @@ The chain becomes linear again:
        -> 954d8e059cc0  "add document_tags table with foreign key"
        -> 7160e6f2a129  "backfill null content in documents"
        -> 4da05df29b16  "make content column not null in documents"
-       -> 6aca1c503ee1  "add file_extension column to documents"
-       -> 83fa2529015e  "populate file_extension from filename"                (head)
+       -> 6aca1c503ee1  "add file_extension column to documents"               (branchpoint)
+              ├─→ 83fa2529015e  "populate file_extension from filename"
+              └─→ 0a3893795a85  "add notes column to documents"
+                        ↓
+       -> aa32b1851ab1  "merge file_extension and notes branches"              (head, mergepoint)
 ```

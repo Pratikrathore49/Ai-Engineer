@@ -123,7 +123,7 @@ class Document(Base):
         #   Always store timestamps in UTC. If you store local time you'll
         #   get bugs when servers are in different timezones.
     )
-
+    notes: Mapped[str] = mapped_column(Text,nullable=True)
     # Relationship: one Document has many DocumentChunks
     # WHY define relationships?
     #   So you can write  document.chunks  in Python and SQLAlchemy
@@ -142,7 +142,6 @@ class Document(Base):
         #   migration, you won't know what it's called.
         #   Convention: uq_tablename_columnname
     )
-
     chunks: Mapped[list["DocumentChunk"]] = relationship(
         "DocumentChunk",
         back_populates="document",
